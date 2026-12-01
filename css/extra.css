@@ -112,3 +112,11 @@ button.tcard{color:inherit;white-space:normal}
 
 /* fit()이 글자 크기를 재는 동안에는 transition을 끈다 — 패딩이 애니메이션 중이면 실제보다 크게 재서 너무 줄였다 */
 .qview.fitting,.qview.fitting *{transition:none!important}
+
+/* 팀 원은 팀 수와 상관없이 항상 한 줄 — quiz.css의 폭 제한(1120px, 6팀 기준) 때문에 8팀이면
+   문제가 짧아 원이 커지는 문항(Q8 등)에서 8번째 원이 아래로 떨어졌다. 폭을 다 쓰고, 그래도 좁으면 원을 줄인다. */
+.qview .foot .chips{flex-wrap:nowrap;max-width:100%}
+.qview .foot .chip{width:min(calc(clamp(80px,9.2vw,130px) * var(--cs,1)),
+  calc((100% - (var(--nt,8) - 1) * clamp(14px,1.6vw,26px)) / var(--nt,8)))}
+.qview.revealed .foot .chip{width:min(calc(clamp(90px,10vw,140px) * var(--cs,1)),
+  calc((100% - (var(--nt,8) - 1) * clamp(10px,1.1vw,19px)) / var(--nt,8)))}

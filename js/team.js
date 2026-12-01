@@ -188,7 +188,7 @@ function viewJoin() {
     h('div', { class: 'grid' }, TEAMS.map(t =>
       h('button', { class: `tcard ${S.teams?.[t.id] ? 'taken' : ''}`, onclick: () => pickTeam(t) },
         h('div', { class: 'n' }, t.name),
-        t.members.length > 0 && h('div', { class: 'a' }, t.members.join(' · ')))))
+        t.members.length > 0 && h('div', { class: 'a' }, t.members.join(', ')))))
   ];
 }
 
@@ -198,7 +198,7 @@ function viewPin() {
   return [center(
     h('div', { class: 'sub' }, isNew ? `${EVENT.teamLabel} PIN 정하기` : `${EVENT.teamLabel} PIN 입력`),
     h('div', { class: 'big team' }, team.name),
-    team.members.length > 0 && h('div', { class: 'sub' }, team.members.join(' · ')),
+    team.members.length > 0 && h('div', { class: 'sub' }, team.members.join(', ')),
     h('div', { class: 'sub' }, isNew
       ? `${team.name}이 맞나요? 지금 정하는 숫자 4자리를 같은 ${EVENT.teamLabel} 분들께 알려주세요`
       : `${team.name}에서 정한 숫자 4자리를 입력해주세요`),
@@ -226,8 +226,8 @@ function viewQuiz() {
       h('div', { class: `verdict ${mine === null ? '' : ok ? 'ok' : 'no'}` },
         h('div', { class: 'mk' }, mine === null ? '–' : ok ? 'O' : 'X'),
         h('div', { class: 'lb' }, mine === null ? '답을 제출하지 않았어요' : ok ? '정답입니다!' : '아쉬워요'),
-        h('div', { class: 'an' }, `정답 · ${markOf(L, L.answer)} ${textOf(L, L.answer)}`),
-        h('div', { class: 'pts' }, L.scored ? `+${ok ? L.points : 0}점` : '연습문제 · 점수 없음')),
+        h('div', { class: 'an' }, `정답 ${markOf(L, L.answer)} ${textOf(L, L.answer)}`),
+        h('div', { class: 'pts' }, L.scored ? `+${ok ? L.points : 0}점` : '연습문제 (점수 없음)')),
       L.explain && h('div', { class: 'card' },
         h('div', { class: 'lb' }, '해설'), paragraphs(L.explain))
     ];
@@ -235,7 +235,7 @@ function viewQuiz() {
 
   if (!L.choices) {
     return [center(h('div', { class: 'pulse' }),
-      h('div', { class: 'big' }, L.label), h('div', { class: 'sub' }, '화면을 보고 팀과 이야기해 보세요 · 곧 보기가 열립니다'))];
+      h('div', { class: 'big' }, L.label), h('div', { class: 'sub' }, '화면을 보고 팀과 이야기해 보세요. 곧 보기가 열립니다.'))];
   }
 
   if (mine !== null) {
@@ -253,7 +253,7 @@ function viewQuiz() {
         h('span', { class: 'n' }, markOf(L, v))))),
     h('button', { class: 'primary submit', disabled: S.pick === null || S.sending, onclick: submitAnswer },
       S.sending ? '제출 중…' : S.pick === null ? '답을 골라주세요' : `${numLabel(S.pick)} 제출`),
-    h('div', { class: 'status' }, '문제와 보기는 앞 화면에서 확인해주세요 · 제출 후에는 바꿀 수 없어요')
+    h('div', { class: 'status' }, '문제와 보기는 앞 화면에서 확인해주세요. 제출 후에는 바꿀 수 없어요.')
   ];
 }
 
@@ -274,7 +274,7 @@ function viewMain() {
   return [center(
     h('div', { class: 'pulse' }),
     h('div', { class: 'big team' }, teamOf(S.team.id)?.name),
-    h('div', { class: 'sub' }, '입장했습니다 · 곧 시작합니다'))];
+    h('div', { class: 'sub' }, '입장했습니다. 곧 시작합니다.'))];
 }
 
 let lastSig = '';

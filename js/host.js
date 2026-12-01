@@ -193,7 +193,7 @@ const actions = {
     );
   },
   resetAll() {
-    if (!confirm('전체 리셋: 모든 답안·입장 기록을 지우고 대기 화면으로 돌아갑니다. 참가 휴대폰은 모두 입장 화면으로 돌아갑니다. 계속할까요?')) return;
+    if (!confirm('전체 리셋: 모든 답안과 입장 기록을 지우고 대기 화면으로 돌아갑니다. 참가 휴대폰은 모두 입장 화면으로 돌아갑니다. 계속할까요?')) return;
     clearLocal();
     S.admin = false;
     return commit(INITIAL_STATE, {
@@ -222,12 +222,12 @@ function primary() {
   if (s.phase !== 'quiz' || !q) return null;
   if (s.revealed) {
     // 해설은 진행자 화면에서만 단계를 나눈다(로컬 상태).
-    if (!S.showExplain) return { label: '해설 보기', run: local('showExplain') };
+    if (explanationOf(q) && !S.showExplain) return { label: '해설 보기', run: local('showExplain') };
     if (s.index < QUESTIONS.length - 1) return { label: '다음 문제', run: actions.next };
     if (q.closing && !S.showClosing) return { label: '마무리', run: local('showClosing') };
     return { label: EVENT.showRanking ? '최종 순위' : '퀴즈 종료', run: actions.final };
   }
-  if (!s.asked.includes(q.id)) return { label: '보기 공개 · 답안 시작', run: actions.open };
+  if (!s.asked.includes(q.id)) return { label: '보기 공개, 답안 시작', run: actions.open };
   // 정답 공개 전 질문은 정답 힌트가 될 수 있으므로 띄우면서 답안을 마감한다(SPEC ③ 마감 → ④ 사전 질문).
   if (q.preTalk && !S.showPreTalk) {
     return { label: '정답 공개 전 질문', run: () => { S.showPreTalk = true; return s.open ? actions.close() : draw(); } };
@@ -345,7 +345,7 @@ function viewQuestion() {
       h('div', { class: 'n' }, i + 1),
       h('div', { class: 't' }, c),   // OX는 quiz.css가 번호를 숨기고 O/X를 크게 보여 준다
       s.revealed && h('div', { class: 'tally' },
-        `${cnt}${EVENT.teamLabel} · ${Math.round(cnt / TEAMS.length * 100)}%`));
+        `${cnt}${EVENT.teamLabel} (${Math.round(cnt / TEAMS.length * 100)}%)`));
   }));
 
   let foot;
@@ -353,7 +353,7 @@ function viewQuestion() {
     const right = TEAMS.filter(t => choiceOf(t) === q.answer).length;
     foot = h('div', { class: 'foot revealfoot' },
       h('div', { class: 'tmeta' }, h('div', { class: 'tstat' },
-        h('b', null, right), `${EVENT.teamLabel} 정답 · ${subs.length}${EVENT.teamLabel} 제출`)),
+        h('b', null, right), `${EVENT.teamLabel} 정답 / ${subs.length}${EVENT.teamLabel} 제출`)),
       h('div', { class: 'chips' }, TEAMS.map(t => {
         const c = choiceOf(t);
         return c === null ? chip(t, '', '–') : c === q.answer ? chip(t, 'done', 'O') : chip(t, 'wrong', 'X');
@@ -362,7 +362,7 @@ function viewQuestion() {
     const cnt = subs.length;
     const stat = cnt === 0 ? h('div', { class: 'tstat' }, '답변을 기다리는 중')
       : cnt === TEAMS.length ? h('div', { class: 'tstat done' }, '전체 제출 완료!')
-      : h('div', { class: 'tstat' }, h('b', null, cnt), `${EVENT.teamLabel} 제출 완료${s.open ? '' : ' · 마감됨'}`);
+      : h('div', { class: 'tstat' }, h('b', null, cnt), `${EVENT.teamLabel} 제출 완료${s.open ? '' : ' (마감됨)'}`);
     foot = h('div', { class: 'foot', style: veil(asked) },
       h('div', { class: 'tmeta' }, stat),
       h('div', { class: 'chips' }, TEAMS.map(t => choiceOf(t) === null ? chip(t, '') : chip(t, 'on', '✓'))));
@@ -376,7 +376,7 @@ function viewQuestion() {
     over = sheet('talk', '정답 공개 전에', ...q.preTalk.map(t => h('p', { class: 'talkq' }, t)));
   }
 
-  return h('div', { class: `qview ${s.revealed ? 'revealed' : ''}` },
+  return h('div', { class: `qview ${s.revealed ? 'revealed' : ''}`, style: `--nt:${TEAMS.length}` },
     badgesOf(q, s),
     h('div', { class: 'q' }, q.text),
     choices,
@@ -432,8 +432,8 @@ function viewControls() {
         title: x.label, disabled: S.busy, onclick: () => actions.goto(i)
       }, x.short))),
       h('button', { disabled: S.busy || !p, onclick: () => p?.run() }, '▶'),
-      inQuiz && h('span', { class: 'pill' }, '제출 ', h('b', null, subsOf(q).length), ` / ${TEAMS.length} · ${status}`),
-      DEMO && h('span', { class: 'pill' }, '데모 · 저장 안 됨'),
+      inQuiz && h('span', { class: 'pill' }, '제출 ', h('b', null, subsOf(q).length), ` / ${TEAMS.length} (${status})`),
+      DEMO && h('span', { class: 'pill' }, '데모 (저장 안 됨)'),
       LOCAL && h('span', { class: 'pill localmode' }, '로컬 테스트 모드'),
       S.error && h('span', { class: 'err' }, S.error),
       h('span', { class: 'sp' }),
@@ -448,7 +448,7 @@ function viewControls() {
     h('div', { class: 'row2' },
       h('button', { onclick: backupJson }, '백업 JSON'),
       h('button', { onclick: backupCsv }, '결과 CSV'),
-      h('span', { class: 'hint' }, '포인터 · → · Space · 화면 클릭 = 다음 / ← = 이전 / F 전체화면 / H 조작바 숨기기'),
+      h('span', { class: 'hint' }, '포인터, →, Space, 화면 클릭 = 다음 / ← = 이전 / F 전체화면 / H 조작바 숨기기'),
       h('span', { class: 'sp' }),
       EVENT.joinMode === 'pin' && h('span', { class: 'hint' }, 'PIN 초기화'),
       EVENT.joinMode === 'pin' && TEAMS.map(t => h('button', {
@@ -495,7 +495,7 @@ function renderNote() {
   if (!NOTES) return;
   noteEl ??= document.body.appendChild(h('div', { class: 'hostnote' }));
   const s = st(), q = currentQ();
-  const text = S.auth === 'ready' && s.phase === 'quiz' && q?.hostNote ? `메모 · ${q.hostNote}` : '';
+  const text = S.auth === 'ready' && s.phase === 'quiz' && q?.hostNote ? `메모: ${q.hostNote}` : '';
   noteEl.textContent = text;
   noteEl.hidden = !text;
 }

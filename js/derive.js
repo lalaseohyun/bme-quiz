@@ -15,7 +15,7 @@ export const valueAt = (q, i) => (isOx(q) ? ['O', 'X'][i] : i);
 
 /** 해설 본문: explain + explainMore + explainList 를 줄 단위로 잇는다 (dom.paragraphs가 줄마다 문단을 만든다). */
 export const explanationOf = q =>
-  [q.explain, q.explainMore, ...(q.explainList || []).map(x => `· ${x}`)].filter(Boolean).join('\n');
+  [q.explain, q.explainMore, ...(q.explainList || []).map(x => `- ${x}`)].filter(Boolean).join('\n');
 
 /**
  * 보기는 한 번이라도 답안을 연 문제(asked)에만 넣는다.
@@ -38,7 +38,8 @@ export function deriveLive(state, questions, { ranking } = {}) {
   if (s.asked.includes(q.id) || s.revealed) live.choices = optionsOf(q);
   if (s.revealed) {
     live.answer = q.answer;
-    live.explain = explanationOf(q);
+    const ex = explanationOf(q);
+    if (ex) live.explain = ex;
   }
   return live;
 }

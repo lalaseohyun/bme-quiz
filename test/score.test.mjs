@@ -115,7 +115,7 @@ test('deriveLive: OX는 O/X, 진행자 전용 필드는 공개 후에도 없다'
   const live = deriveLive({ phase: 'quiz', index: 3, open: false, revealed: true, asked: ['q3'] }, Q);
   assert.deepEqual(live.choices, ['O', 'X']);
   assert.equal(live.answer, 'X');
-  assert.ok(live.explain.includes('· 둘'), 'explainList는 줄 단위로');
+  assert.ok(live.explain.includes('- 둘'), 'explainList는 줄 단위로');
   for (const k of ['hostNote', 'talk', 'preTalk', 'bridge', 'closing', 'explainList', 'explainMore']) assert.ok(!(k in live), k);
   const p = deriveLive({ phase: 'quiz', index: 0, open: false, revealed: true, asked: ['p0'] }, Q);
   assert.ok(!('hostNote' in p), 'hostNote는 live에 없다');
@@ -142,7 +142,7 @@ test('data/questions.json: 형식·정답 범위 점검', () => {
   assert.equal(new Set(qs.map((q) => q.id)).size, qs.length, 'id 중복 없음');
   for (const q of qs) {
     const where = `${q.id}(${q.label})`;
-    assert.ok(q.id && q.label && q.text && q.explain, `${where}: 필수 필드`);
+    assert.ok(q.id && q.label && q.text && q.category, `${where}: 필수 필드`);
     if (q.type === 'ox') {
       assert.ok(q.answer === 'O' || q.answer === 'X', `${where}: OX 정답`);
     } else {
