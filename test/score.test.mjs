@@ -1,11 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { rank, realAnswers, tally, pointsOf } from '../js/score.js';
+import { rank, realAnswers, tally, pointsOf, isValidChoice } from '../js/score.js';
 import { deriveLive } from '../js/derive.js';
 
-const data = JSON.parse(readFileSync(new URL('../data/questions.json', import.meta.url), 'utf8'));
-const Q = data.questions;
+// ── 채점 규칙은 문항 내용과 무관하게 고정된 표본으로 시험한다 (행사마다 questions.json이 바뀐다) ──
+const Q = [
+  { id: 'p0', label: '연습문제', category: '연습', type: 'choice', scored: false, text: '연습?', choices: ['a', 'b', 'c', 'd'], answer: 0, explain: '연습 해설', hostNote: '메모' },
+  { id: 'q1', label: 'Q1', category: '가', type: 'choice', text: '문제1?', choices: ['a', 'b', 'c', 'd'], answer: 1, explain: '해설1', explainMore: '더1', talk: ['이야기'] },
+  { id: 'q2', label: 'Q2', category: '나', type: 'choice', text: '문제2?', choices: ['a', 'b', 'c', 'd'], answer: 0, explain: '해설2' },
+  { id: 'q3', label: 'Q3', category: 'OX', type: 'ox', text: 'OX?', answer: 'X', explain: '해설3', explainList: ['하나', '둘'], preTalk: ['먼저'] },
+  { id: 'b1', label: 'BONUS', category: '보너스', type: 'choice', points: 200, text: '보너스?', choices: ['a', 'b', 'c', 'd'], answer: 3, explain: '해설B', closing: '끝' },
+];
 const byId = Object.fromEntries(Q.map((q) => [q.id, q]));
 const teams = { 1: { name: '가' }, 2: { name: '나' }, 3: { name: '다' } };
 const all = Object.fromEntries(Q.map((q) => [q.id, true]));
@@ -45,11 +51,11 @@ test('rank: 연습문제(scored:false)는 점수에서 제외', () => {
   assert.equal(pointsOf(byId.p0), 0);
 });
 
-test('rank: 기본 100점, BONUS 200점', () => {
+test('rank: 기본 100점, BONUS 200점, OX 채점', () => {
   const answers = {
-    q1: { 1: { choice: 1, ms: 1000 } },          // 정답
-    b1: { 2: { choice: 3, ms: 2000 }, 1: { choice: 0, ms: 10 } }, // 2팀 정답, 1팀 오답
-    q7: { 3: { choice: 'O', ms: 300 } },         // OX 정답
+    q1: { 1: { choice: 1, ms: 1000 } },                            // 정답
+    b1: { 2: { choice: 3, ms: 2000 }, 1: { choice: 0, ms: 10 } },  // 2팀 정답, 1팀 오답
+    q3: { 3: { choice: 'X', ms: 300 } },                           // OX 정답
   };
   const r = rank(Q, answers, teams, all);
   const by = Object.fromEntries(r.map((x) => [x.team, x]));
@@ -87,7 +93,7 @@ test('rank: 잘못된 응답은 채점에서 무시', () => {
 
 test('tally: 보기별 집계도 realAnswers를 거친다', () => {
   assert.deepEqual(tally(byId.q1, { 1: { choice: 1, ms: 1 }, 2: { choice: 1, ms: 1 }, 3: { choice: 9, ms: 1 } }), [0, 2, 0, 0]);
-  assert.deepEqual(tally(byId.q8, { 1: { choice: 'X', ms: 1 }, 2: { choice: 'O', ms: 1 } }), { O: 1, X: 1 });
+  assert.deepEqual(tally(byId.q3, { 1: { choice: 'X', ms: 1 }, 2: { choice: 'O', ms: 1 } }), { O: 1, X: 1 });
 });
 
 test('deriveLive: 문제만 보일 때는 보기도 없다', () => {
@@ -102,26 +108,48 @@ test('deriveLive: 공개 전에는 answer·explain 키 자체가 없다', () => 
   assert.equal(live.choices.length, 4);
   const shown = deriveLive({ ...st, revealed: true }, Q);
   assert.equal(shown.answer, 1);
-  assert.ok(shown.explain.includes(byId.q1.explainMore), 'explainMore도 해설에 포함');
+  assert.ok(shown.explain.includes('더1'), 'explainMore도 해설에 포함');
 });
 
 test('deriveLive: OX는 O/X, 진행자 전용 필드는 공개 후에도 없다', () => {
-  const live = deriveLive({ phase: 'quiz', index: 8, open: false, revealed: true, asked: ['q8'] }, Q);
+  const live = deriveLive({ phase: 'quiz', index: 3, open: false, revealed: true, asked: ['q3'] }, Q);
   assert.deepEqual(live.choices, ['O', 'X']);
   assert.equal(live.answer, 'X');
-  assert.ok(live.explain.includes('· 어떤 상황에서 틀리는지'), 'explainList는 줄 단위로');
+  assert.ok(live.explain.includes('· 둘'), 'explainList는 줄 단위로');
   for (const k of ['hostNote', 'talk', 'preTalk', 'bridge', 'closing', 'explainList', 'explainMore']) assert.ok(!(k in live), k);
+  const p = deriveLive({ phase: 'quiz', index: 0, open: false, revealed: true, asked: ['p0'] }, Q);
+  assert.ok(!('hostNote' in p), 'hostNote는 live에 없다');
 });
 
-test('deriveLive: 배점 정보 (연습 0점, BONUS 200점)', () => {
+test('deriveLive: 배점 정보 (연습 0점, 기본 100점, BONUS 200점)', () => {
   const at = (i) => deriveLive({ phase: 'quiz', index: i, asked: [] }, Q);
   assert.deepEqual([at(0).scored, at(0).points], [false, 0]);
   assert.deepEqual([at(1).scored, at(1).points], [true, 100]);
-  assert.deepEqual([at(9).scored, at(9).points], [true, 200]);
+  assert.deepEqual([at(4).scored, at(4).points], [true, 200]);
 });
 
 test('deriveLive: 로비·최종', () => {
   assert.deepEqual(deriveLive(null, Q), { phase: 'lobby' });
   const fin = deriveLive({ phase: 'final', asked: ['q1'] }, Q, { ranking: [{ team: 1, rank: 1 }] });
   assert.deepEqual(fin, { phase: 'final', ranking: [{ team: 1, rank: 1 }] });
+});
+
+// ── 실제 행사 문항 파일 점검 ──
+test('data/questions.json: 형식·정답 범위 점검', () => {
+  const data = JSON.parse(readFileSync(new URL('../data/questions.json', import.meta.url), 'utf8'));
+  const qs = data.questions;
+  assert.ok(Array.isArray(qs) && qs.length > 0);
+  assert.equal(new Set(qs.map((q) => q.id)).size, qs.length, 'id 중복 없음');
+  for (const q of qs) {
+    const where = `${q.id}(${q.label})`;
+    assert.ok(q.id && q.label && q.text && q.explain, `${where}: 필수 필드`);
+    if (q.type === 'ox') {
+      assert.ok(q.answer === 'O' || q.answer === 'X', `${where}: OX 정답`);
+    } else {
+      assert.ok(Array.isArray(q.choices) && q.choices.length >= 2 && q.choices.length <= 4, `${where}: 보기 2~4개`);
+      assert.ok(Number.isInteger(q.answer) && q.answer >= 0 && q.answer < q.choices.length, `${where}: 정답 번호 범위`);
+      assert.ok(q.choices.every((c) => typeof c === 'string' && c.trim()), `${where}: 빈 보기 없음`);
+    }
+    assert.ok(isValidChoice(q.answer), `${where}: 정답 값이 응답 형식과 맞음`);
+  }
 });

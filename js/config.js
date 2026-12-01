@@ -1,13 +1,13 @@
 // config.js — 행사 설정. 문항은 data/questions.json (진행자 화면만 불러온다)
 
 export const EVENT = {
-  title: 'BME 커넥트 캠프 · BME REAL',
-  subtitle: 'BME 전공⁠·⁠직무 상식 QUIZ',   // ⁠: '전공·직무'가 '·' 앞뒤에서 꺾이지 않게
+  title: '2026 풍세면 주민워크숍',
+  subtitle: '풍세 퀴즈',
   lobbyMessage: 'QR코드로 접속해 우리 팀을 골라 주세요.',
   // 대기 화면 QR이 가리킬 참가자 주소. 진행자 화면을 어디서 열든(내 컴퓨터의 localhost 포함) 항상 이 주소로 QR을 만든다.
   joinUrl: 'https://lalaseohyun.github.io/bme-quiz/',
   teamLabel: '팀',
-  teamCount: 7,             // 19명 → 3명×6팀 + 4명×1팀
+  teamCount: 8,
   teamNames: {},            // 비워 두면 1팀, 2팀 … 으로 표시. 예) { 1: '심박팀' } (키는 숫자 1..N)
   members: {},              // 예) 1: ['홍길동', '김철수']
   joinMode: 'open',         // 팀 번호를 누르면 바로 입장
