@@ -314,7 +314,7 @@ function viewLobby() {
   return h('div', { class: 'lobby' },
     qr(),
     h('div', null,
-      h('div', { class: 'lsub' }, EVENT.title),
+      h('div', { class: 'lsub ltitle' }, EVENT.title),
       h('h2', null, EVENT.subtitle),
       h('div', { class: 'lsub' }, EVENT.lobbyMessage),
       h('div', { class: 'lsub' }, `접속한 ${EVENT.teamLabel} `, h('b', null, joined.length), ` / ${TEAMS.length}`),
@@ -417,6 +417,7 @@ function viewRank(title) {
       h('div', { class: `row ${r.rank <= 3 ? 'p' + r.rank : ''}` },
         h('div', { class: 'r' }, `${r.rank}위`),
         h('div', { class: 'tm' }, r.name),
+        h('div', { class: 'mid' }, ['🥇', '🥈', '🥉'][r.rank - 1] || ''),   // 1~3위만 메달
         h('div', { class: 'sc' }, r.score, h('small', null, '점')))))
   ];
 }

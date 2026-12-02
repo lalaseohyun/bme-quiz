@@ -116,9 +116,11 @@ button.tcard{color:inherit;white-space:normal}
 /* 팀 원 — 한 줄에 --cols 개씩(host.js가 넣는다: 8팀까지 한 줄, 14팀은 7+7 두 줄).
    quiz.css의 flex+폭 제한(1120px, 6팀 기준)으로는 8팀째가 아래로 떨어지고 줄당 개수도 못 정하므로 그리드로 바꾼다.
    칸(1fr) 안에서 원은 기본 크기를 넘지 않고, 칸이 더 좁으면 칸에 맞춰 줄어든다. */
-.qview .foot .chips{display:grid;grid-template-columns:repeat(var(--cols,8),1fr);justify-items:center;max-width:100%}
-.qview .foot .chip{width:min(calc(clamp(80px,9.2vw,130px) * var(--cs,1)),100%)}
-.qview.revealed .foot .chip{width:min(calc(clamp(90px,10vw,140px) * var(--cs,1)),100%)}
+/* 칸 폭 = 원 크기(--chipw)라 원들이 화면 가운데에 모인다(1fr이면 양끝까지 퍼졌다). 화면이 좁으면 칸이 줄어든다. */
+.qview .foot .chips{--chipw:calc(clamp(80px,9.2vw,130px) * var(--cs,1));display:grid;
+  grid-template-columns:repeat(var(--cols,8),minmax(0,var(--chipw)));justify-content:center;justify-items:center;max-width:100%}
+.qview.revealed .foot .chips{--chipw:calc(clamp(90px,10vw,140px) * var(--cs,1))}
+.qview .foot .chip,.qview.revealed .foot .chip{width:100%}
 .lobby .chips{display:grid;grid-template-columns:repeat(var(--cols,8),auto);justify-content:start}
 
 /* 대기화면 큰 제목 — config.js의 subtitle 안 줄바꿈(\n)을 그대로 살린다 */
@@ -136,9 +138,9 @@ button.tcard{color:inherit;white-space:normal}
 /* 팀 원이 두 줄(.chips.two, 9팀 이상)일 때는 원을 한 단계 작게 — 두 줄이 문제·보기 자리를 먹어
    긴 문항(Q2·Q10)이 기준(문제 50px·보기 22px @1366)보다 작아졌다 */
 .qview .foot .chips.two{gap:calc(clamp(6px,.9vh,12px) * var(--cs,1)) clamp(10px,1.2vw,20px)}
-.qview .foot .chips.two .chip{width:min(calc(clamp(48px,5.8vw,84px) * var(--cs,1)),100%);
-  font-size:calc(clamp(20px,2.1vw,36px) * var(--cs,1))}
-.qview.revealed .foot .chips.two .chip{width:min(calc(clamp(52px,6.2vw,90px) * var(--cs,1)),100%)}
+.qview .foot .chips.two{--chipw:calc(clamp(48px,5.8vw,84px) * var(--cs,1))}
+.qview.revealed .foot .chips.two{--chipw:calc(clamp(52px,6.2vw,90px) * var(--cs,1))}
+.qview .foot .chips.two .chip{font-size:calc(clamp(20px,2.1vw,36px) * var(--cs,1))}
 
 /* 최종 순위 11팀 이상(.rank.many) — 3열 × 5줄이 노트북(1366×768)에도 들어가게 한 단계 더 작게 */
 .rank.many{gap:clamp(6px,1vh,14px) clamp(18px,2vw,40px)}
@@ -146,3 +148,18 @@ button.tcard{color:inherit;white-space:normal}
 .rank.many .row .r{min-width:clamp(56px,4.6vw,86px);font-size:clamp(24px,2.3vw,42px)}
 .rank.many .row .tm{font-size:clamp(26px,2.5vw,46px)}
 .rank.many .row .sc{font-size:clamp(34px,3.6vw,66px)}
+
+/* 최종 순위 — 팀 이름과 점수 사이 가운데 칸(.mid)에 1~3위 메달. 다른 줄은 빈 칸이라 자리만 맞춘다 */
+.row .tm{flex:0 0 auto}
+.row .mid{flex:1;text-align:center;font-size:clamp(30px,3vw,56px);line-height:1}
+.rank.many .row .mid{font-size:clamp(24px,2.3vw,42px)}
+
+/* 대기화면 — 행사명 줄(.ltitle)은 한 단계 작게, 큰 제목(h2)은 두 단계 크게 (quiz.css 기본값의 0.85배 / 1.25배) */
+.lobby .ltitle{font-size:clamp(18px,2.05vw,44px)}
+.lobby h2{font-size:clamp(45px,5.75vw,138px)}
+/* 메달 칸이 생기면서 점수 칸이 눌려 "점"이 아랫줄로 떨어졌다 — 점수는 줄이지 않고, 빈 메달 칸은 0까지 줄어든다 */
+.row .sc{flex:0 0 auto;white-space:nowrap}
+.row .mid{flex:1 1 auto;min-width:1.2em}
+.row .mid:empty{min-width:0}
+.rank.many .row{gap:clamp(8px,1vw,18px)}
+.rank.many .row .sc{font-size:clamp(32px,3.3vw,60px)}
