@@ -113,13 +113,16 @@ button.tcard{color:inherit;white-space:normal}
 /* fit()이 글자 크기를 재는 동안에는 transition을 끈다 — 패딩이 애니메이션 중이면 실제보다 크게 재서 너무 줄였다 */
 .qview.fitting,.qview.fitting *{transition:none!important}
 
-/* 팀 원은 팀 수와 상관없이 항상 한 줄 — quiz.css의 폭 제한(1120px, 6팀 기준) 때문에 8팀이면
-   문제가 짧아 원이 커지는 문항(Q8 등)에서 8번째 원이 아래로 떨어졌다. 폭을 다 쓰고, 그래도 좁으면 원을 줄인다. */
-.qview .foot .chips{flex-wrap:nowrap;max-width:100%}
-.qview .foot .chip{width:min(calc(clamp(80px,9.2vw,130px) * var(--cs,1)),
-  calc((100% - (var(--nt,8) - 1) * clamp(14px,1.6vw,26px)) / var(--nt,8)))}
-.qview.revealed .foot .chip{width:min(calc(clamp(90px,10vw,140px) * var(--cs,1)),
-  calc((100% - (var(--nt,8) - 1) * clamp(10px,1.1vw,19px)) / var(--nt,8)))}
+/* 팀 원 — 한 줄에 --cols 개씩(host.js가 넣는다: 8팀까지 한 줄, 14팀은 7+7 두 줄).
+   quiz.css의 flex+폭 제한(1120px, 6팀 기준)으로는 8팀째가 아래로 떨어지고 줄당 개수도 못 정하므로 그리드로 바꾼다.
+   칸(1fr) 안에서 원은 기본 크기를 넘지 않고, 칸이 더 좁으면 칸에 맞춰 줄어든다. */
+.qview .foot .chips{display:grid;grid-template-columns:repeat(var(--cols,8),1fr);justify-items:center;max-width:100%}
+.qview .foot .chip{width:min(calc(clamp(80px,9.2vw,130px) * var(--cs,1)),100%)}
+.qview.revealed .foot .chip{width:min(calc(clamp(90px,10vw,140px) * var(--cs,1)),100%)}
+.lobby .chips{display:grid;grid-template-columns:repeat(var(--cols,8),auto);justify-content:start}
+
+/* 대기화면 큰 제목 — config.js의 subtitle 안 줄바꿈(\n)을 그대로 살린다 */
+.lobby h2{white-space:pre-line}
 
 /* 문제 문장 안의 줄바꿈(\n)을 그대로 살린다 — 문항 파일에서 줄을 나눈 자리에서 끊는다 */
 .q{white-space:pre-line}
@@ -129,3 +132,17 @@ button.tcard{color:inherit;white-space:normal}
 
 /* 최종 순위 뒤 마무리 페이지 — 큰 글씨(.closingtext) 아래 부제 */
 .closingsub{font-size:clamp(24px,2.6vw,50px);font-weight:600;color:var(--ink2);line-height:1.5;word-break:keep-all;text-wrap:balance}
+
+/* 팀 원이 두 줄(.chips.two, 9팀 이상)일 때는 원을 한 단계 작게 — 두 줄이 문제·보기 자리를 먹어
+   긴 문항(Q2·Q10)이 기준(문제 50px·보기 22px @1366)보다 작아졌다 */
+.qview .foot .chips.two{gap:calc(clamp(6px,.9vh,12px) * var(--cs,1)) clamp(10px,1.2vw,20px)}
+.qview .foot .chips.two .chip{width:min(calc(clamp(48px,5.8vw,84px) * var(--cs,1)),100%);
+  font-size:calc(clamp(20px,2.1vw,36px) * var(--cs,1))}
+.qview.revealed .foot .chips.two .chip{width:min(calc(clamp(52px,6.2vw,90px) * var(--cs,1)),100%)}
+
+/* 최종 순위 11팀 이상(.rank.many) — 3열 × 5줄이 노트북(1366×768)에도 들어가게 한 단계 더 작게 */
+.rank.many{gap:clamp(6px,1vh,14px) clamp(18px,2vw,40px)}
+.rank.many .row{gap:clamp(10px,1.2vw,22px);padding:clamp(6px,1vh,16px) clamp(14px,1.6vw,30px)}
+.rank.many .row .r{min-width:clamp(56px,4.6vw,86px);font-size:clamp(24px,2.3vw,42px)}
+.rank.many .row .tm{font-size:clamp(26px,2.5vw,46px)}
+.rank.many .row .sc{font-size:clamp(34px,3.6vw,66px)}

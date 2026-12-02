@@ -19,6 +19,9 @@ const QUESTIONS = DATA.questions.map(q => ({
 
 const root = document.getElementById('app');
 const TEAMS = teamList();
+// 팀 원 한 줄에 몇 개씩 — 8팀까지는 한 줄, 그보다 많으면 두 줄로 반씩(14팀 → 7+7)
+const COLS = TEAMS.length > 8 ? Math.ceil(TEAMS.length / 2) : TEAMS.length;
+const CHIPS_CLASS = TEAMS.length > 8 ? 'chips two' : 'chips';
 const TEAM_OBJ = Object.fromEntries(TEAMS.map(t => [t.id, { name: t.name }]));
 const JOIN_URL = EVENT.joinUrl || new URL('index.html', location.href).href;
 const PARAMS = new URLSearchParams(location.search);
@@ -315,7 +318,7 @@ function viewLobby() {
       h('h2', null, EVENT.subtitle),
       h('div', { class: 'lsub' }, EVENT.lobbyMessage),
       h('div', { class: 'lsub' }, `접속한 ${EVENT.teamLabel} `, h('b', null, joined.length), ` / ${TEAMS.length}`),
-      h('div', { class: 'chips' }, TEAMS.map(t => chip(t, joined.includes(t) ? 'on' : ''))),
+      h('div', { class: 'chips', style: `--cols:${COLS}` }, TEAMS.map(t => chip(t, joined.includes(t) ? 'on' : ''))),
       h('div', { class: 'lurl' }, JOIN_URL)));
 }
 
@@ -359,7 +362,7 @@ function viewQuestion() {
     foot = h('div', { class: 'foot revealfoot' },
       h('div', { class: 'tmeta' }, h('div', { class: 'tstat' },
         h('b', null, right), `${EVENT.teamLabel} 정답 / ${subs.length}${EVENT.teamLabel} 제출`)),
-      h('div', { class: 'chips' }, TEAMS.map(t => {
+      h('div', { class: CHIPS_CLASS }, TEAMS.map(t => {
         const c = choiceOf(t);
         return c === null ? chip(t, '', '–') : c === q.answer ? chip(t, 'done', 'O') : chip(t, 'wrong', 'X');
       })));
@@ -370,7 +373,7 @@ function viewQuestion() {
       : h('div', { class: 'tstat' }, h('b', null, cnt), `${EVENT.teamLabel} 제출 완료${s.open ? '' : ' (마감됨)'}`);
     foot = h('div', { class: 'foot', style: veil(asked) },
       h('div', { class: 'tmeta' }, stat),
-      h('div', { class: 'chips' }, TEAMS.map(t => choiceOf(t) === null ? chip(t, '') : chip(t, 'on', '✓'))));
+      h('div', { class: CHIPS_CLASS }, TEAMS.map(t => choiceOf(t) === null ? chip(t, '') : chip(t, 'on', '✓'))));
   }
 
   // 하단 창: 정답 공개 전 질문 → (공개) → 해설
@@ -381,7 +384,7 @@ function viewQuestion() {
     over = sheet('talk', '정답 공개 전에', ...q.preTalk.map(t => h('p', { class: 'talkq' }, t)));
   }
 
-  return h('div', { class: `qview ${s.revealed ? 'revealed' : ''}`, style: `--nt:${TEAMS.length}` },
+  return h('div', { class: `qview ${s.revealed ? 'revealed' : ''}`, style: `--cols:${COLS}` },
     badgesOf(q, s),
     h('div', { class: 'q' }, q.text),
     choices,
@@ -407,10 +410,10 @@ function viewEpilogue() {
 
 function viewRank(title) {
   const rows = ranking(st());
-  const cols = rows.length > 4 ? 2 : 1;
+  const cols = rows.length > 10 ? 3 : rows.length > 4 ? 2 : 1;   // 14팀: 3열 × 5줄
   return [
     h('div', { class: 'finaltitle' }, title),
-    h('div', { class: 'rank', style: `--cols:${cols};--rows:${Math.ceil(rows.length / cols)}` }, rows.map(r =>
+    h('div', { class: `rank ${rows.length > 10 ? 'many' : ''}`, style: `--cols:${cols};--rows:${Math.ceil(rows.length / cols)}` }, rows.map(r =>
       h('div', { class: `row ${r.rank <= 3 ? 'p' + r.rank : ''}` },
         h('div', { class: 'r' }, `${r.rank}위`),
         h('div', { class: 'tm' }, r.name),

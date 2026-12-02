@@ -2,12 +2,12 @@
 
 export const EVENT = {
   title: '2026 무주군 주민공동학습회',
-  subtitle: '실시간 퀴즈 – 우리가 만드는 무주의 내일',
+  subtitle: '우리가 만드는\n무주의 내일',   // \n 자리에서 줄을 바꾼다
   lobbyMessage: 'QR코드로 접속해 우리 팀을 골라 주세요.',
   // 대기 화면 QR이 가리킬 참가자 주소. 진행자 화면을 어디서 열든(내 컴퓨터의 localhost 포함) 항상 이 주소로 QR을 만든다.
   joinUrl: 'https://lalaseohyun.github.io/bme-quiz/',
   teamLabel: '팀',
-  teamCount: 8,
+  teamCount: 14,
   teamNames: {},            // 비워 두면 1팀, 2팀 … 으로 표시. 예) { 1: '심박팀' } (키는 숫자 1..N)
   members: {},              // 예) 1: ['홍길동', '김철수']
   joinMode: 'open',         // 팀 번호를 누르면 바로 입장
