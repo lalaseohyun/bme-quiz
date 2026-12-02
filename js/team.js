@@ -229,7 +229,8 @@ function viewQuiz() {
         h('div', { class: 'an' }, `정답 ${markOf(L, L.answer)} ${textOf(L, L.answer)}`),
         h('div', { class: 'pts' }, L.scored ? `+${ok ? L.points : 0}점` : '연습문제 (점수 없음)')),
       L.explain && h('div', { class: 'card' },
-        h('div', { class: 'lb' }, '해설'), paragraphs(L.explain))
+        h('div', { class: 'lb' }, '해설'), paragraphs(L.explain),
+        L.source && h('div', { class: 'src' }, L.source))
     ];
   }
 
@@ -248,7 +249,7 @@ function viewQuiz() {
 
   return [
     badges(L),
-    h('div', { class: `opts ${isOx(L) ? 'ox' : ''}` }, valuesOf(L).map(v =>
+    h('div', { class: `opts ${isOx(L) ? 'ox' : ''} n${valuesOf(L).length}` }, valuesOf(L).map(v =>
       h('button', { class: `opt ${S.pick === v ? 'sel' : ''}`, disabled: S.sending, onclick: () => { S.pick = v; draw(); } },
         h('span', { class: 'n' }, markOf(L, v))))),
     h('button', { class: 'primary submit', disabled: S.pick === null || S.sending, onclick: submitAnswer },

@@ -5,7 +5,7 @@ export const DEFAULT_POINTS = 100;
 const isTeamKey = (k) => /^[1-9]\d*$/.test(k);
 
 export function isValidChoice(c) {
-  return (Number.isInteger(c) && c >= 0 && c <= 3) || c === 'O' || c === 'X';
+  return (Number.isInteger(c) && c >= 0 && c <= 5) || c === 'O' || c === 'X'; // 보기 최대 6개 (dom.MARKS ①~⑥)
 }
 
 // 유효 응답만 남긴다. 제출 수·보기별 집계·정답 표시·채점 모두 이 함수를 거친다.
@@ -29,7 +29,7 @@ export function pointsOf(q) {
 // 보기별 선택 팀 수. choice형은 [n0..n3], OX는 { O, X }.
 export function tally(q, answersForQid) {
   const real = realAnswers(answersForQid);
-  const counts = q.type === 'ox' ? { O: 0, X: 0 } : [0, 0, 0, 0];
+  const counts = q.type === 'ox' ? { O: 0, X: 0 } : Array.from({ length: (q.choices || []).length || 4 }, () => 0);
   for (const { choice } of Object.values(real)) {
     if (q.type === 'ox') { if (choice === 'O' || choice === 'X') counts[choice]++; }
     else if (typeof choice === 'number') counts[choice]++;

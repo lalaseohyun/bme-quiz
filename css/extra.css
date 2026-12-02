@@ -120,3 +120,12 @@ button.tcard{color:inherit;white-space:normal}
   calc((100% - (var(--nt,8) - 1) * clamp(14px,1.6vw,26px)) / var(--nt,8)))}
 .qview.revealed .foot .chip{width:min(calc(clamp(90px,10vw,140px) * var(--cs,1)),
   calc((100% - (var(--nt,8) - 1) * clamp(10px,1.1vw,19px)) / var(--nt,8)))}
+
+/* 문제 문장 안의 줄바꿈(\n)을 그대로 살린다 — 문항 파일에서 줄을 나눈 자리에서 끊는다 */
+.q{white-space:pre-line}
+
+/* 보기 5개 — 휴대폰 키패드는 2열이라 ⑤는 아래 한 줄을 다 쓴다(높이는 다른 칸과 비슷하게) */
+.opts.n5 .opt:nth-child(5){grid-column:1 / -1;aspect-ratio:2.9}
+
+/* 최종 순위 뒤 마무리 페이지 — 큰 글씨(.closingtext) 아래 부제 */
+.closingsub{font-size:clamp(24px,2.6vw,50px);font-weight:600;color:var(--ink2);line-height:1.5;word-break:keep-all;text-wrap:balance}

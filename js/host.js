@@ -39,10 +39,11 @@ const S = {
   showPreTalk: false,       // 정답 공개 전 질문 카드 (preTalk가 있는 문항만)
   showExplain: false,       // 해설 창
   showClosing: false,       // 마지막 문항 뒤 closing 문구
+  showEpilogue: false,      // 최종 순위 뒤 마무리 페이지 (EVENT.epilogue)
   hideCtl: false,
   admin: false
 };
-const clearLocal = () => Object.assign(S, { showPreTalk: false, showExplain: false, showClosing: false });
+const clearLocal = () => Object.assign(S, { showPreTalk: false, showExplain: false, showClosing: false, showEpilogue: false });
 
 // host.html?demo — 백엔드에 아무것도 쓰지 않고 화면 흐름과 크기만 점검한다.
 const DEMO = PARAMS.has('demo');
@@ -161,7 +162,10 @@ const actions = {
   back() {
     const s = st(), q = currentQ();
     if (s.phase === 'lobby') return;
-    if (s.phase === 'final') return actions.goto(QUESTIONS.length - 1);
+    if (s.phase === 'final') {
+      if (S.showEpilogue) { S.showEpilogue = false; draw(); return; }
+      return actions.goto(QUESTIONS.length - 1);
+    }
     if (S.showClosing) { S.showClosing = false; draw(); return; }
     if (s.revealed && S.showExplain) { S.showExplain = false; draw(); return; }
     if (s.revealed) return commit({ ...s, revealed: false });
@@ -219,6 +223,7 @@ function primary() {
       ? { label: '퀴즈 이어가기', run: actions.resume }
       : { label: '퀴즈 시작', run: actions.startQuiz };
   }
+  if (s.phase === 'final') return EVENT.epilogue && !S.showEpilogue ? { label: '마무리', run: local('showEpilogue') } : null;
   if (s.phase !== 'quiz' || !q) return null;
   if (s.revealed) {
     // 해설은 진행자 화면에서만 단계를 나눈다(로컬 상태).
@@ -318,7 +323,7 @@ function badgesOf(q, s) {
   const pts = q.scored === false ? '점수 없음' : `${pointsOf(q)}점`;
   return h('div', { class: 'badges' },
     h('span', { class: 'badge num' }, q.label),
-    h('span', { class: 'badge' }, q.category),
+    q.category && h('span', { class: 'badge' }, q.category),
     h('span', { class: `badge ${q.points ? 'bonus' : ''}` }, pts),
     h('span', { class: 'badge pos' }, `${s.index + 1} / ${QUESTIONS.length}`));
 }
@@ -371,7 +376,7 @@ function viewQuestion() {
   // 하단 창: 정답 공개 전 질문 → (공개) → 해설
   let over = null;
   if (s.revealed && S.showExplain) {
-    over = sheet('', null, paragraphs(explanationOf(q)));
+    over = sheet('', null, paragraphs(explanationOf(q)), q.source && h('p', { class: 'src' }, q.source));
   } else if (!s.revealed && S.showPreTalk && q.preTalk) {
     over = sheet('talk', '정답 공개 전에', ...q.preTalk.map(t => h('p', { class: 'talkq' }, t)));
   }
@@ -392,6 +397,14 @@ function viewClosing() {
     h('div', { class: 'closingtext' }, q.closing));
 }
 
+// 최종 순위 뒤 마무리 페이지 (config.js의 EVENT.epilogue)
+function viewEpilogue() {
+  const e = EVENT.epilogue;
+  return h('div', { class: 'closing' },
+    h('div', { class: 'closingtext' }, e.title),
+    e.sub && h('div', { class: 'closingsub' }, e.sub));
+}
+
 function viewRank(title) {
   const rows = ranking(st());
   const cols = rows.length > 4 ? 2 : 1;
@@ -408,6 +421,7 @@ function viewRank(title) {
 function viewStage() {
   const s = st();
   if (s.phase === 'final') {
+    if (S.showEpilogue && EVENT.epilogue) return [viewEpilogue()];
     return EVENT.showRanking ? viewRank('최종 순위') : [h('div', { class: 'finaltitle' }, '수고하셨습니다!')];
   }
   if (s.phase === 'quiz' && currentQ()) return [S.showClosing ? viewClosing() : viewQuestion()];

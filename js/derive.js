@@ -8,7 +8,7 @@ export const normalizeState = s => ({
   ...INITIAL_STATE, ...(s || {}), asked: Object.values(s?.asked || [])
 });
 
-/** OX 문항은 화면용 보기를 ['O','X']로, 응답값은 'O'/'X'로 쓴다. 4지선다는 0~3. */
+/** OX 문항은 화면용 보기를 ['O','X']로, 응답값은 'O'/'X'로 쓴다. 선택형은 0부터 (보기 최대 6개). */
 export const isOx = q => q.type === 'ox';
 export const optionsOf = q => (isOx(q) ? ['O', 'X'] : q.choices);
 export const valueAt = (q, i) => (isOx(q) ? ['O', 'X'][i] : i);
@@ -30,7 +30,7 @@ export function deriveLive(state, questions, { ranking } = {}) {
   if (s.phase !== 'quiz' || !q) return { phase: 'lobby' };
 
   const live = {
-    phase: 'quiz', id: q.id, label: q.label, category: q.category, type: q.type,
+    phase: 'quiz', id: q.id, label: q.label, ...(q.category ? { category: q.category } : {}), type: q.type,
     index: s.index, total: questions.length, text: q.text,
     open: !!s.open, revealed: !!s.revealed,
     scored: q.scored !== false, points: pointsOf(q)
@@ -40,6 +40,7 @@ export function deriveLive(state, questions, { ranking } = {}) {
     live.answer = q.answer;
     const ex = explanationOf(q);
     if (ex) live.explain = ex;
+    if (q.source) live.source = q.source;   // 출처 — 해설과 함께 공개 후에만
   }
   return live;
 }

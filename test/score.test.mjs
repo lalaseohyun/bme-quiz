@@ -11,6 +11,7 @@ const Q = [
   { id: 'q2', label: 'Q2', category: '나', type: 'choice', text: '문제2?', choices: ['a', 'b', 'c', 'd'], answer: 0, explain: '해설2' },
   { id: 'q3', label: 'Q3', category: 'OX', type: 'ox', text: 'OX?', answer: 'X', explain: '해설3', explainList: ['하나', '둘'], preTalk: ['먼저'] },
   { id: 'b1', label: 'BONUS', category: '보너스', type: 'choice', points: 200, text: '보너스?', choices: ['a', 'b', 'c', 'd'], answer: 3, explain: '해설B', closing: '끝' },
+  { id: 'q5', label: 'Q5', type: 'choice', text: '다섯?', choices: ['a', 'b', 'c', 'd', 'e'], answer: 4, explain: '해설5', source: '출처 A' },
 ];
 const byId = Object.fromEntries(Q.map((q) => [q.id, q]));
 const teams = { 1: { name: '가' }, 2: { name: '나' }, 3: { name: '다' } };
@@ -20,7 +21,7 @@ test('realAnswers: 잘못된 응답은 무시한다', () => {
   const r = realAnswers({
     1: { choice: 1, ms: 1000 },
     2: { choice: 'O', ms: 5 },
-    3: { choice: 4, ms: 10 },        // 범위 밖
+    3: { choice: 6, ms: 10 },        // 범위 밖 (보기 최대 6개)
     4: { choice: '1', ms: 10 },      // 문자열 숫자
     5: { choice: 0 },                // ms 없음
     6: { choice: 0, ms: 'x' },       // ms 문자열
@@ -134,6 +135,23 @@ test('deriveLive: 로비·최종', () => {
   assert.deepEqual(fin, { phase: 'final', ranking: [{ team: 1, rank: 1 }] });
 });
 
+test('보기 5개 문항: ⑤도 유효하고 집계·채점된다', () => {
+  assert.ok(isValidChoice(4) && !isValidChoice(6));
+  assert.deepEqual(tally(byId.q5, { 1: { choice: 4, ms: 1 }, 2: { choice: 0, ms: 1 } }), [1, 0, 0, 0, 1]);
+  const r = rank(Q, { q5: { 1: { choice: 4, ms: 5 } } }, teams, { q5: true });
+  assert.equal(r.find((x) => x.team === 1).score, 100);
+});
+
+test('deriveLive: 출처는 공개 후에만, 분류가 없으면 category 키 자체가 없다', () => {
+  const st = { phase: 'quiz', index: 5, open: true, revealed: false, asked: ['q5'] };
+  const before = deriveLive(st, Q);
+  assert.ok(!('source' in before) && !('category' in before));
+  assert.equal(before.choices.length, 5);
+  const after = deriveLive({ ...st, revealed: true }, Q);
+  assert.equal(after.source, '출처 A');
+  assert.ok(!Object.values(after).includes(undefined), 'undefined 값 없음 (RTDB가 거부)');
+});
+
 // ── 실제 행사 문항 파일 점검 ──
 test('data/questions.json: 형식·정답 범위 점검', () => {
   const data = JSON.parse(readFileSync(new URL('../data/questions.json', import.meta.url), 'utf8'));
@@ -142,11 +160,11 @@ test('data/questions.json: 형식·정답 범위 점검', () => {
   assert.equal(new Set(qs.map((q) => q.id)).size, qs.length, 'id 중복 없음');
   for (const q of qs) {
     const where = `${q.id}(${q.label})`;
-    assert.ok(q.id && q.label && q.text && q.category, `${where}: 필수 필드`);
+    assert.ok(q.id && q.label && q.text, `${where}: 필수 필드`);
     if (q.type === 'ox') {
       assert.ok(q.answer === 'O' || q.answer === 'X', `${where}: OX 정답`);
     } else {
-      assert.ok(Array.isArray(q.choices) && q.choices.length >= 2 && q.choices.length <= 4, `${where}: 보기 2~4개`);
+      assert.ok(Array.isArray(q.choices) && q.choices.length >= 2 && q.choices.length <= 6, `${where}: 보기 2~6개`);
       assert.ok(Number.isInteger(q.answer) && q.answer >= 0 && q.answer < q.choices.length, `${where}: 정답 번호 범위`);
       assert.ok(q.choices.every((c) => typeof c === 'string' && c.trim()), `${where}: 빈 보기 없음`);
     }

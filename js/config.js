@@ -1,8 +1,8 @@
 // config.js — 행사 설정. 문항은 data/questions.json (진행자 화면만 불러온다)
 
 export const EVENT = {
-  title: '2026 풍세면 주민워크숍',
-  subtitle: '풍세 퀴즈',
+  title: '2026 무주군 주민공동학습회',
+  subtitle: '실시간 퀴즈 – 우리가 만드는 무주의 내일',
   lobbyMessage: 'QR코드로 접속해 우리 팀을 골라 주세요.',
   // 대기 화면 QR이 가리킬 참가자 주소. 진행자 화면을 어디서 열든(내 컴퓨터의 localhost 포함) 항상 이 주소로 QR을 만든다.
   joinUrl: 'https://lalaseohyun.github.io/bme-quiz/',
@@ -12,7 +12,12 @@ export const EVENT = {
   members: {},              // 예) 1: ['홍길동', '김철수']
   joinMode: 'open',         // 팀 번호를 누르면 바로 입장
   showRanking: true,        // 최종 순위 표시
-  tieBreak: 'speed'         // 동점이면 맞힌 문항의 응답시간 합이 짧은 팀이 위
+  tieBreak: 'speed',        // 동점이면 맞힌 문항의 응답시간 합이 짧은 팀이 위
+  // 최종 순위 다음에 띄우는 마무리 페이지. 없으면 null
+  epilogue: {
+    title: '그렇다면, 우리 무주군은?',
+    sub: '우리가 살고 있는 읍·면이 어떤 모습으로 변화하길 바라시나요?'
+  }
 };
 
 // ─────────────────────────────────────────────────────────────
