@@ -152,6 +152,21 @@ test('deriveLive: 출처는 공개 후에만, 분류가 없으면 category 키 �
   assert.ok(!Object.values(after).includes(undefined), 'undefined 값 없음 (RTDB가 거부)');
 });
 
+test('정답 없는 문항(answer:null): 0점, live에 poll만 있고 answer 키는 없다', () => {
+  const poll = { id: 'b2', label: 'BONUS', type: 'choice', scored: false, text: '투표?', choices: ['a', 'b', 'c', 'd', 'e'], answer: null, explain: '모든 답이 정답' };
+  const QQ = [...Q, poll];
+  assert.equal(pointsOf(poll), 0);
+  const r = rank(QQ, { b2: { 1: { choice: 0, ms: 5 } } }, teams, { b2: true });
+  assert.ok(r.every((x) => x.score === 0));
+  assert.deepEqual(tally(poll, { 1: { choice: 4, ms: 1 }, 2: { choice: 4, ms: 1 } }), [0, 0, 0, 0, 2]);
+  const st = { phase: 'quiz', index: QQ.length - 1, open: true, revealed: false, asked: ['b2'] };
+  assert.equal(deriveLive(st, QQ).poll, true);
+  const shown = deriveLive({ ...st, revealed: true }, QQ);
+  assert.ok(shown.poll === true && !('answer' in shown) && shown.explain === '모든 답이 정답');
+  assert.ok(!Object.values(shown).includes(undefined), 'undefined 값 없음 (RTDB가 거부)');
+  assert.ok(!('poll' in deriveLive({ ...st, index: 1 }, QQ)), '보통 문항에는 poll 키가 없다');
+});
+
 // ── 실제 행사 문항 파일 점검 ──
 test('data/questions.json: 형식·정답 범위 점검', () => {
   const data = JSON.parse(readFileSync(new URL('../data/questions.json', import.meta.url), 'utf8'));
@@ -165,9 +180,10 @@ test('data/questions.json: 형식·정답 범위 점검', () => {
       assert.ok(q.answer === 'O' || q.answer === 'X', `${where}: OX 정답`);
     } else {
       assert.ok(Array.isArray(q.choices) && q.choices.length >= 2 && q.choices.length <= 6, `${where}: 보기 2~6개`);
-      assert.ok(Number.isInteger(q.answer) && q.answer >= 0 && q.answer < q.choices.length, `${where}: 정답 번호 범위`);
+      if (q.answer === null) assert.equal(q.scored, false, `${where}: 정답 없는 문항은 scored:false`);
+      else assert.ok(Number.isInteger(q.answer) && q.answer >= 0 && q.answer < q.choices.length, `${where}: 정답 번호 범위`);
       assert.ok(q.choices.every((c) => typeof c === 'string' && c.trim()), `${where}: 빈 보기 없음`);
     }
-    assert.ok(isValidChoice(q.answer), `${where}: 정답 값이 응답 형식과 맞음`);
+    if (q.answer !== null) assert.ok(isValidChoice(q.answer), `${where}: 정답 값이 응답 형식과 맞음`);
   }
 });

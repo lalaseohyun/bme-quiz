@@ -33,11 +33,12 @@ export function deriveLive(state, questions, { ranking } = {}) {
     phase: 'quiz', id: q.id, label: q.label, ...(q.category ? { category: q.category } : {}), type: q.type,
     index: s.index, total: questions.length, text: q.text,
     open: !!s.open, revealed: !!s.revealed,
-    scored: q.scored !== false, points: pointsOf(q)
+    scored: q.scored !== false, points: pointsOf(q),
+    ...(q.answer == null ? { poll: true } : {})   // 정답 없는 문항: 참가자 화면이 O/X 대신 "모든 답이 정답"을 보여 준다
   };
   if (s.asked.includes(q.id) || s.revealed) live.choices = optionsOf(q);
   if (s.revealed) {
-    live.answer = q.answer;
+    if (q.answer != null) live.answer = q.answer;
     const ex = explanationOf(q);
     if (ex) live.explain = ex;
     if (q.source) live.source = q.source;   // 출처 — 해설과 함께 공개 후에만

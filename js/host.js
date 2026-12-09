@@ -131,7 +131,7 @@ function demoCommit(state, extra) {
     const q = QUESTIONS[state.index];
     const n = optionsOf(q).length;
     S.answers = { ...S.answers, [q.id]: Object.fromEntries(TEAMS.slice(0, 5).map((t, i) =>
-      [t.id, { choice: i % 2 ? valueAt(q, i % n) : q.answer, ms: 1500 * (i + 1) }])) };
+      [t.id, { choice: i % 2 ? valueAt(q, i % n) : (q.answer ?? valueAt(q, 0)), ms: 1500 * (i + 1) }])) };
   }
   S.state = state;
   draw();
@@ -270,7 +270,7 @@ function backupCsv() {
     r.name,
     ...QUESTIONS.flatMap(q => {
       const a = realAnswers(S.answers?.[q.id])[r.team];
-      return a ? [markOf(q, a.choice), a.choice === q.answer ? 'O' : 'X', a.ms] : ['', '', ''];
+      return a ? [markOf(q, a.choice), q.answer == null ? '-' : a.choice === q.answer ? 'O' : 'X', a.ms] : ['', '', ''];
     }),
     r.score, r.correct, r.ms, r.rank
   ]);
@@ -343,13 +343,14 @@ function viewQuestion() {
   const opts = optionsOf(q);
   const ox = isOx(q);
   const long = !ox && opts.some(c => c.length > 7);
+  const poll = q.answer == null;   // 정답 없는 문항(보너스): 모든 답이 정답, 채점 없음
 
   const choices = h('div', {
     class: `choices ${long ? 'long' : ''} ${ox ? 'ox' : ''}`, style: `--n:${long ? 2 : opts.length};${veil(asked)}`
   }, opts.map((c, i) => {
     const v = valueAt(q, i);
     const cnt = subs.filter(([, a]) => a.choice === v).length;
-    return h('div', { class: `ch ${s.revealed ? (v === q.answer ? 'correct' : 'dimmed') : ''}` },
+    return h('div', { class: `ch ${s.revealed ? (poll || v === q.answer ? 'correct' : 'dimmed') : ''}` },
       h('div', { class: 'n' }, i + 1),
       h('div', { class: 't' }, c),   // OX는 quiz.css가 번호를 숨기고 O/X를 크게 보여 준다
       s.revealed && h('div', { class: 'tally' },
@@ -360,11 +361,12 @@ function viewQuestion() {
   if (s.revealed) {
     const right = TEAMS.filter(t => choiceOf(t) === q.answer).length;
     foot = h('div', { class: 'foot revealfoot' },
-      h('div', { class: 'tmeta' }, h('div', { class: 'tstat' },
-        h('b', null, right), `${EVENT.teamLabel} 정답 / ${subs.length}${EVENT.teamLabel} 제출`)),
+      h('div', { class: 'tmeta' }, h('div', { class: 'tstat' }, poll
+        ? [h('b', null, subs.length), `${EVENT.teamLabel} 제출 · 모든 답이 정답!`]
+        : [h('b', null, right), `${EVENT.teamLabel} 정답 / ${subs.length}${EVENT.teamLabel} 제출`])),
       h('div', { class: CHIPS_CLASS }, TEAMS.map(t => {
         const c = choiceOf(t);
-        return c === null ? chip(t, '', '–') : c === q.answer ? chip(t, 'done', 'O') : chip(t, 'wrong', 'X');
+        return c === null ? chip(t, '', '–') : poll || c === q.answer ? chip(t, 'done', 'O') : chip(t, 'wrong', 'X');
       })));
   } else {
     const cnt = subs.length;
@@ -413,7 +415,7 @@ function viewRank(title) {
   const cols = rows.length > 10 ? 3 : rows.length > 4 ? 2 : 1;   // 14팀: 3열 × 5줄
   return [
     h('div', { class: 'finaltitle' }, title),
-    h('div', { class: `rank ${rows.length > 10 ? 'many' : ''}`, style: `--cols:${cols};--rows:${Math.ceil(rows.length / cols)}` }, rows.map(r =>
+    h('div', { class: `rank ${rows.length > 10 ? 'many' : cols === 2 ? 'two' : ''}`, style: `--cols:${cols};--rows:${Math.ceil(rows.length / cols)}` }, rows.map(r =>
       h('div', { class: `row ${r.rank <= 3 ? 'p' + r.rank : ''}` },
         h('div', { class: 'r' }, `${r.rank}위`),
         h('div', { class: 'tm' }, r.name),

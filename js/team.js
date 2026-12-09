@@ -220,14 +220,17 @@ function viewQuiz() {
   const mine = S.myAnswer?.choice ?? (S.pending?.qid === L.id ? S.pending.choice : null);
 
   if (L.revealed) {
-    const ok = mine === L.answer;
+    const poll = !!L.poll;   // 정답 없는 문항(보너스): 제출했으면 모두 정답
+    const ok = poll ? mine !== null : mine === L.answer;
     return [
       badges(L),
       h('div', { class: `verdict ${mine === null ? '' : ok ? 'ok' : 'no'}` },
         h('div', { class: 'mk' }, mine === null ? '–' : ok ? 'O' : 'X'),
-        h('div', { class: 'lb' }, mine === null ? '답을 제출하지 않았어요' : ok ? '정답입니다!' : '아쉬워요'),
-        h('div', { class: 'an' }, `정답 ${markOf(L, L.answer)} ${textOf(L, L.answer)}`),
-        h('div', { class: 'pts' }, L.scored ? `+${ok ? L.points : 0}점` : '연습문제 (점수 없음)')),
+        h('div', { class: 'lb' }, mine === null ? '답을 제출하지 않았어요' : poll ? '모든 답이 정답입니다!' : ok ? '정답입니다!' : '아쉬워요'),
+        h('div', { class: 'an' }, poll
+          ? (mine === null ? '' : `내 선택 ${markOf(L, mine)} ${textOf(L, mine)}`)
+          : `정답 ${markOf(L, L.answer)} ${textOf(L, L.answer)}`),
+        h('div', { class: 'pts' }, L.scored ? `+${ok ? L.points : 0}점` : `${L.label} (점수 없음)`)),
       L.explain && h('div', { class: 'card' },
         h('div', { class: 'lb' }, '해설'), paragraphs(L.explain),
         L.source && h('div', { class: 'src' }, L.source))

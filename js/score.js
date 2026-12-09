@@ -22,7 +22,7 @@ export function realAnswers(answersForQid) {
 }
 
 export function pointsOf(q) {
-  if (!q || q.scored === false) return 0;
+  if (!q || q.scored === false || q.answer == null) return 0;   // 정답 없는 문항(보너스 투표)도 0점
   return typeof q.points === 'number' ? q.points : DEFAULT_POINTS;
 }
 

@@ -163,3 +163,14 @@ button.tcard{color:inherit;white-space:normal}
 .row .mid:empty{min-width:0}
 .rank.many .row{gap:clamp(8px,1vw,18px)}
 .rank.many .row .sc{font-size:clamp(32px,3.3vw,60px)}
+
+/* 최종 순위 5~10팀(.rank.two, 2열) — 열은 컨테이너 안에서만 나누고(minmax(0,1fr)), 팀 이름이 '그룹'처럼
+   길어도 점수가 오른쪽으로 잘리지 않게 한 단계 작게 */
+.rank{grid-template-columns:repeat(var(--cols,2),minmax(0,1fr))}
+.rank .row{min-width:0}
+.rank.two{gap:clamp(8px,1.4vh,20px) clamp(24px,3vw,60px)}
+.rank.two .row{gap:clamp(14px,1.6vw,30px);padding:clamp(8px,1.4vh,24px) clamp(16px,1.8vw,36px)}
+.rank.two .row .r{min-width:clamp(70px,6vw,120px);font-size:clamp(30px,3vw,56px)}
+.rank.two .row .tm{font-size:clamp(34px,3.4vw,64px)}
+.rank.two .row .mid{font-size:clamp(26px,2.6vw,48px)}
+.rank.two .row .sc{font-size:clamp(46px,4.8vw,90px)}
