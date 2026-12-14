@@ -188,6 +188,22 @@ test('선착순 채점(order): 정답 팀을 응답시간 순으로 100·90·80�
   assert.deepEqual(awardsFor(byId.p0, ans, sc), {});
 });
 
+test('1등 가산점(first): 맞히면 100점, 가장 먼저 제출한 정답 팀만 +50', () => {
+  const sc = { mode: 'first', bonus: 50 };
+  const ans = { 1: { choice: 1, ms: 500 }, 2: { choice: 1, ms: 300 }, 3: { choice: 0, ms: 100 }, 4: { choice: 1, ms: 900 } };
+  const aw = awardsFor(byId.q1, ans, sc);
+  assert.deepEqual(Object.fromEntries(Object.entries(aw).map(([k, v]) => [k, v.pts])), { 2: 150, 1: 100, 4: 100 });
+  // 같은 시간에 1등이면 둘 다 가산점
+  const tie = awardsFor(byId.q1, { 1: { choice: 1, ms: 100 }, 2: { choice: 1, ms: 100 }, 3: { choice: 1, ms: 200 } }, sc);
+  assert.deepEqual([tie[1].pts, tie[2].pts, tie[3].pts], [150, 150, 100]);
+  // 틀린 팀이 가장 빨라도 가산점은 정답 팀 중 1등에게. 동점(1팀·4팀)은 응답시간이 짧은 쪽이 위
+  const r = rank(Q, { q1: ans }, { ...teams, 4: { name: '라' } }, { q1: true }, sc);
+  assert.deepEqual(r.map((x) => [x.team, x.score, x.rank]), [[2, 150, 1], [1, 100, 2], [4, 100, 3], [3, 0, 4]]);
+  // live에 scoring·bonus가 실려 참가자 화면이 안내할 수 있다
+  const live = deriveLive({ phase: 'quiz', index: 1, open: true, revealed: false, asked: ['q1'] }, Q, { scoring: 'first', bonus: 50 });
+  assert.equal(live.scoring, 'first'); assert.equal(live.bonus, 50);
+});
+
 test('deriveLive: 선착순 점수(awards)는 공개 후에만, scoring 표시', () => {
   const st = { phase: 'quiz', index: 1, open: true, revealed: false, asked: ['q1'] };
   const aw = { 1: { pts: 100, nth: 1, ms: 5 } };

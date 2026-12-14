@@ -22,7 +22,7 @@ export const explanationOf = q =>
  * answer·explain은 revealed일 때만 넣는다. 그 전에는 필드 자체가 없다.
  * hostNote·talk·preTalk·bridge 같은 진행자용 필드는 절대 넣지 않는다.
  */
-export function deriveLive(state, questions, { ranking, awards, scoring } = {}) {
+export function deriveLive(state, questions, { ranking, awards, scoring, bonus } = {}) {
   const s = normalizeState(state);
   if (s.phase === 'final') return ranking ? { phase: 'final', ranking } : { phase: 'final' };
 
@@ -34,7 +34,8 @@ export function deriveLive(state, questions, { ranking, awards, scoring } = {}) 
     index: s.index, total: questions.length, text: q.text,
     open: !!s.open, revealed: !!s.revealed,
     scored: q.scored !== false, points: pointsOf(q),
-    ...(scoring === 'order' ? { scoring: 'order' } : {}),   // 선착순 채점이면 참가자 화면이 '최고 100점'으로 안내
+    ...(scoring === 'order' || scoring === 'first' ? { scoring } : {}),   // 참가자 화면 안내용 ('order': 최고 100점, 'first': 1등 +가산점)
+    ...(scoring === 'first' && bonus ? { bonus } : {}),
     ...(q.answer == null ? { poll: true } : {})   // 정답 없는 문항: 참가자 화면이 O/X 대신 "모든 답이 정답"을 보여 준다
   };
   if (s.asked.includes(q.id) || s.revealed) live.choices = optionsOf(q);

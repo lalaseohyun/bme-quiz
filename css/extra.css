@@ -183,5 +183,6 @@ button.tcard{color:inherit;white-space:normal}
 .qview .foot .chip{font-size:calc(clamp(30px,3.2vw,54px) * var(--ks,1))}
 .qview.revealed .foot .chip{font-size:calc(clamp(34px,3.6vw,56px) * var(--ks,1))}
 
-/* 선착순 채점: 정답 팀 원 귀퉁이의 "몇 번째 정답" 숫자는 O/X 표시보다 조금 크게 */
-.chip .mk.nth{width:38%;height:38%;font-size:.7em;top:-4%;right:-4%}
+/* 선착순 채점: 정답 팀 원 귀퉁이의 "몇 번째 정답" 숫자는 O/X 표시보다 조금 크게. ★은 1등 제출 가산점 */
+.chip .mk.nth,.chip .mk.star{width:38%;height:38%;font-size:.7em;top:-4%;right:-4%}
+.chip .mk.star{font-size:.62em}

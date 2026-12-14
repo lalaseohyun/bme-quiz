@@ -13,8 +13,11 @@ export const EVENT = {
   joinMode: 'open',         // 팀 번호를 누르면 바로 입장
   showRanking: true,        // 최종 순위 표시
   tieBreak: 'speed',        // 동점이면 맞힌 문항의 응답시간 합이 짧은 팀이 위
-  // 채점: 'order'면 정답 팀을 제출 순서대로 1등 100점, 2등 90점, 3등 80점 … (min 아래로는 안 내려감). 'flat'이면 맞히면 모두 기본 점수
-  scoring: { mode: 'order', step: 10, min: 10 },
+  // 채점 방식
+  //  'first': 맞히면 모두 기본 점수(100), 정답 팀 중 가장 먼저 제출한 팀은 +bonus (150)
+  //  'order': 정답 팀을 제출 순서대로 1등 100, 2등 100-step, 3등 100-2·step … (min 아래로는 안 내려감)
+  //  'flat' : 맞히면 모두 기본 점수
+  scoring: { mode: 'first', bonus: 50, step: 10, min: 10 },
   // 최종 순위 다음에 띄우는 마무리 페이지. 없으면 null
   epilogue: null   // 예) { title: '그렇다면, 우리 마을은?', sub: '부제' }
 };

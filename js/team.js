@@ -174,7 +174,10 @@ const numLabel = v => (typeof v === 'number' ? `${MARKS[v]}번` : v);
 const center = (...kids) => h('div', { class: 'center' }, ...kids);
 const badges = L => h('div', { class: 'badges' },
   h('span', { class: 'badge num' }, L.label),
-  h('span', { class: 'badge' }, !L.scored ? '점수 없음' : L.scoring === 'order' ? `최고 ${L.points}점` : `${L.points}점`));
+  h('span', { class: 'badge' }, !L.scored ? '점수 없음'
+    : L.scoring === 'order' ? `최고 ${L.points}점`
+    : L.scoring === 'first' ? `${L.points}점 · 1등 +${L.bonus}`
+    : `${L.points}점`));
 const waitbox = (title, sub, slim) => h('div', { class: `waitbox ${slim ? 'slim' : ''}` },
   h('div', { class: 'pulse' }), h('div', { class: 'wt' }, title), h('div', { class: 'ws' }, sub));
 
@@ -232,7 +235,9 @@ function viewQuiz() {
           ? (mine === null ? '' : `내 선택 ${markOf(L, mine)} ${textOf(L, mine)}`)
           : `정답 ${markOf(L, L.answer)} ${textOf(L, L.answer)}`),
         h('div', { class: 'pts' }, !L.scored ? `${L.label} (점수 없음)` : !ok ? '+0점'
-          : my ? `+${my.pts}점 (정답 ${my.nth}번째)` : `+${L.points}점`)),
+          : !my ? `+${L.points}점`
+          : L.scoring === 'first' ? (my.nth === 1 ? `+${my.pts}점 (1등 제출! +${L.bonus})` : `+${my.pts}점`)
+          : `+${my.pts}점 (정답 ${my.nth}번째)`)),
       L.explain && h('div', { class: 'card' },
         h('div', { class: 'lb' }, '해설'), paragraphs(L.explain),
         L.source && h('div', { class: 'src' }, L.source))

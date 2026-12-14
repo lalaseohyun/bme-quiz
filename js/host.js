@@ -67,7 +67,8 @@ function revealedQuestions(s = st()) {
 }
 const ranking = s => rank(QUESTIONS, S.answers, TEAM_OBJ,
   Object.fromEntries(revealedQuestions(s).map(q => [q.id, true])), EVENT.scoring);
-const ORDER = EVENT.scoring?.mode === 'order';   // 선착순 채점
+const ORDER = EVENT.scoring?.mode === 'order';   // 선착순 채점 (1등 100, 2등 90 …)
+const FIRST = EVENT.scoring?.mode === 'first';   // 정답 100 + 1등 제출 가산점
 const awardsOf = q => awardsFor(q, S.answers?.[q.id], EVENT.scoring, TEAM_OBJ);
 
 // ── 로그인: 익명 로그인만 하고 바로 진행자 화면 (진행자 암호 없음) ──────
@@ -121,6 +122,7 @@ async function commit(next, extra = {}) {
   const live = deriveLive(state, QUESTIONS, {
     ranking: state.phase === 'final' && EVENT.showRanking ? ranking(state) : undefined,
     scoring: EVENT.scoring?.mode,
+    bonus: EVENT.scoring?.bonus,
     awards: state.phase === 'quiz' && state.revealed ? awardsOf(QUESTIONS[state.index]) : undefined
   });
   const res = await safeWrite('/', { ...extra, 'quiz/state': state, 'quiz/live': live }, { mode: 'update' });
@@ -309,7 +311,7 @@ function qr() {
 function chip(t, cls, mark) {
   const label = short(t);
   return h('div', { class: `chip ${cls} ${label.length > 2 ? 'wide' : ''}` }, label,
-    mark && h('span', { class: `mk ${mark === 'X' ? 'x' : mark === '–' ? 'none' : /^\d+$/.test(mark) ? 'nth' : ''}` }, mark));
+    mark && h('span', { class: `mk ${mark === 'X' ? 'x' : mark === '–' ? 'none' : mark === '★' ? 'star' : /^\d+$/.test(mark) ? 'nth' : ''}` }, mark));
 }
 
 function viewLogin() {
@@ -331,7 +333,10 @@ function viewLobby() {
 }
 
 function badgesOf(q, s) {
-  const pts = q.scored === false || q.answer == null ? '점수 없음' : ORDER ? `선착순 ${pointsOf(q)}점` : `${pointsOf(q)}점`;
+  const pts = q.scored === false || q.answer == null ? '점수 없음'
+    : ORDER ? `선착순 ${pointsOf(q)}점`
+    : FIRST ? `${pointsOf(q)}점 · 1등 +${EVENT.scoring.bonus}`
+    : `${pointsOf(q)}점`;
   return h('div', { class: 'badges' },
     h('span', { class: 'badge num' }, q.label),
     q.category && h('span', { class: 'badge' }, q.category),
@@ -377,9 +382,10 @@ function viewQuestion() {
         const c = choiceOf(t);
         if (c === null) return chip(t, '', '–');
         if (poll) return chip(t, 'done', 'O');
-        // 정답이면 원 귀퉁이에 "몇 번째 정답"인지 — 선착순 채점이면 이 숫자가 곧 점수(1→100, 2→90 …)
+        // 정답 팀의 원 귀퉁이: order면 몇 번째 정답인지(=점수), first면 1등 제출 팀만 ★, 나머지 O
         const aw = awards[t.id];
-        return aw ? chip(t, 'done', ORDER ? String(aw.nth) : 'O') : chip(t, 'wrong', 'X');
+        if (!aw) return chip(t, 'wrong', 'X');
+        return chip(t, 'done', ORDER ? String(aw.nth) : FIRST && aw.nth === 1 ? '★' : 'O');
       })));
   } else {
     const cnt = subs.length;

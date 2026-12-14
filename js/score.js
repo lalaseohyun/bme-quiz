@@ -37,9 +37,11 @@ export function tally(q, answersForQid) {
   return counts;
 }
 
-// 채점 방식. flat: 맞히면 모두 기본 점수. order: 정답 팀을 응답시간 순으로 세워
-// 1등 base, 2등 base-step, 3등 base-2·step … (min 아래로는 내려가지 않음). 같은 시간은 같은 등수.
-export const DEFAULT_SCORING = { mode: 'flat', step: 10, min: 10 };
+// 채점 방식.
+//  flat : 맞히면 모두 기본 점수.
+//  first: 맞히면 모두 기본 점수 + 정답 팀 중 가장 먼저 제출한 팀에 가산점(bonus). 같은 시간이면 모두 가산점.
+//  order: 정답 팀을 응답시간 순으로 세워 1등 base, 2등 base-step, 3등 base-2·step … (min 아래로는 안 내려감).
+export const DEFAULT_SCORING = { mode: 'flat', bonus: 50, step: 10, min: 10 };
 
 // 한 문항의 정답 팀별 획득 점수. -> { [teamNo]: { pts, nth, ms } } (nth = 몇 번째 정답)
 // teams를 주면 등록된 팀만 센다 (등록되지 않은 번호가 등수를 차지하지 않게).
@@ -54,7 +56,8 @@ export function awardsFor(q, answersForQid, scoring = DEFAULT_SCORING, teams = n
   correct.forEach(([k, a], i) => {
     const prev = i > 0 ? correct[i - 1] : null;
     const nth = prev && prev[1].ms === a.ms ? out[prev[0]].nth : i + 1;
-    const pts = sc.mode === 'order' ? Math.max(base - (nth - 1) * sc.step, sc.min) : base;
+    const pts = sc.mode === 'order' ? Math.max(base - (nth - 1) * sc.step, sc.min)
+      : sc.mode === 'first' ? base + (nth === 1 ? sc.bonus : 0) : base;
     out[k] = { pts, nth, ms: a.ms };
   });
   return out;
