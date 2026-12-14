@@ -186,3 +186,8 @@ button.tcard{color:inherit;white-space:normal}
 /* 선착순 채점: 정답 팀 원 귀퉁이의 "몇 번째 정답" 숫자는 O/X 표시보다 조금 크게. ★은 1등 제출 가산점 */
 .chip .mk.nth,.chip .mk.star{width:38%;height:38%;font-size:.7em;top:-4%;right:-4%}
 .chip .mk.star{font-size:.62em}
+
+/* 마무리 페이지: 큰 글씨 위의 도입 문장. \n 줄바꿈을 살린다 */
+.closinglead{font-size:clamp(22px,2.4vw,46px);font-weight:600;color:var(--ink2);line-height:1.55;word-break:keep-all;white-space:pre-line}
+.closingtext,.closingsub{white-space:pre-line}
+.closingtext .hl{color:var(--yellow)}

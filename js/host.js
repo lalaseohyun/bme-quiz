@@ -422,10 +422,16 @@ function viewClosing() {
 }
 
 // 최종 순위 뒤 마무리 페이지 (config.js의 EVENT.epilogue)
+// 문장 안에서 highlight 글귀만 노란색(.hl)으로. 없으면 문장 그대로
+function emphasize(text, hl) {
+  if (!hl || !text.includes(hl)) return [text];
+  return text.split(hl).flatMap((part, i) => i ? [h('span', { class: 'hl' }, hl), part] : [part]);
+}
 function viewEpilogue() {
   const e = EVENT.epilogue;
   return h('div', { class: 'closing' },
-    h('div', { class: 'closingtext' }, e.title),
+    e.lead && h('div', { class: 'closinglead' }, e.lead),
+    h('div', { class: 'closingtext' }, ...emphasize(e.title, e.highlight)),
     e.sub && h('div', { class: 'closingsub' }, e.sub));
 }
 
