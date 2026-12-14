@@ -1,18 +1,20 @@
 // config.js — 행사 설정. 문항은 data/questions.json (진행자 화면만 불러온다)
 
 export const EVENT = {
-  title: '실시간 퀴즈 : 유점마을 탐구생활',
-  subtitle: '우리는 우리 마을을\n얼마나 알고 있을까?',   // \n 자리에서 줄을 바꾼다
-  lobbyMessage: 'QR코드로 접속해 우리 그룹을 골라 주세요.',
+  title: '제8회 한바탕전주 시민대토론회 실시간 참여형 퀴즈',
+  subtitle: '우리가 몰랐던\n전주의 10가지 이야기',   // \n 자리에서 줄을 바꾼다
+  lobbyMessage: 'QR코드로 접속해 우리 팀을 골라 주세요.',
   // 대기 화면 QR이 가리킬 참가자 주소. 진행자 화면을 어디서 열든(내 컴퓨터의 localhost 포함) 항상 이 주소로 QR을 만든다.
   joinUrl: 'https://lalaseohyun.github.io/bme-quiz/',
-  teamLabel: '그룹',
-  teamCount: 8,
+  teamLabel: '팀',
+  teamCount: 10,
   teamNames: {},            // 비워 두면 1팀, 2팀 … 으로 표시. 예) { 1: '심박팀' } (키는 숫자 1..N)
   members: {},              // 예) 1: ['홍길동', '김철수']
   joinMode: 'open',         // 팀 번호를 누르면 바로 입장
   showRanking: true,        // 최종 순위 표시
   tieBreak: 'speed',        // 동점이면 맞힌 문항의 응답시간 합이 짧은 팀이 위
+  // 채점: 'order'면 정답 팀을 제출 순서대로 1등 100점, 2등 90점, 3등 80점 … (min 아래로는 안 내려감). 'flat'이면 맞히면 모두 기본 점수
+  scoring: { mode: 'order', step: 10, min: 10 },
   // 최종 순위 다음에 띄우는 마무리 페이지. 없으면 null
   epilogue: null   // 예) { title: '그렇다면, 우리 마을은?', sub: '부제' }
 };

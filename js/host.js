@@ -5,7 +5,7 @@ import {
 import { EVENT } from './config.js';
 import { app as fbApp, configured, LOCAL, safeWrite, watch, onConnection } from './db.js';
 import { deriveLive, normalizeState, INITIAL_STATE, optionsOf, valueAt, isOx, explanationOf } from './derive.js';
-import { rank, realAnswers, pointsOf } from './score.js';
+import { rank, realAnswers, pointsOf, awardsFor } from './score.js';
 import { teamList } from './join.js';
 import { h, batcher, paragraphs, MARKS } from './dom.js';
 
@@ -20,8 +20,11 @@ const QUESTIONS = DATA.questions.map(q => ({
 const root = document.getElementById('app');
 const TEAMS = teamList();
 // 팀 원 한 줄에 몇 개씩 — 8팀까지는 한 줄, 그보다 많으면 두 줄로 반씩(14팀 → 7+7)
-const COLS = TEAMS.length > 8 ? Math.ceil(TEAMS.length / 2) : TEAMS.length;
-const CHIPS_CLASS = TEAMS.length > 8 ? 'chips two' : 'chips';
+// 문제 화면: 10팀까지 한 줄(칸이 좁으면 원이 줄어든다), 그보다 많으면 두 줄 (14팀 → 7+7)
+const COLS = TEAMS.length > 10 ? Math.ceil(TEAMS.length / 2) : TEAMS.length;
+const CHIPS_CLASS = TEAMS.length > 10 ? 'chips two' : 'chips';
+// 대기 화면은 QR 옆 반쪽 폭이라 8팀까지만 한 줄
+const LOBBY_COLS = TEAMS.length > 8 ? Math.ceil(TEAMS.length / 2) : TEAMS.length;
 const TEAM_OBJ = Object.fromEntries(TEAMS.map(t => [t.id, { name: t.name }]));
 const JOIN_URL = EVENT.joinUrl || new URL('index.html', location.href).href;
 const PARAMS = new URLSearchParams(location.search);
@@ -63,7 +66,9 @@ function revealedQuestions(s = st()) {
   return QUESTIONS.filter((q, i) => i < s.index || (i === s.index && s.revealed));
 }
 const ranking = s => rank(QUESTIONS, S.answers, TEAM_OBJ,
-  Object.fromEntries(revealedQuestions(s).map(q => [q.id, true])));
+  Object.fromEntries(revealedQuestions(s).map(q => [q.id, true])), EVENT.scoring);
+const ORDER = EVENT.scoring?.mode === 'order';   // 선착순 채점
+const awardsOf = q => awardsFor(q, S.answers?.[q.id], EVENT.scoring, TEAM_OBJ);
 
 // ── 로그인: 익명 로그인만 하고 바로 진행자 화면 (진행자 암호 없음) ──────
 // 규칙은 "익명 로그인한 브라우저"에게 진행 데이터 쓰기를 허용한다. host.html 주소를 아는 사람은 진행할 수 있다.
@@ -114,7 +119,9 @@ async function commit(next, extra = {}) {
   S.busy = true; draw();
   const state = normalizeState(next);
   const live = deriveLive(state, QUESTIONS, {
-    ranking: state.phase === 'final' && EVENT.showRanking ? ranking(state) : undefined
+    ranking: state.phase === 'final' && EVENT.showRanking ? ranking(state) : undefined,
+    scoring: EVENT.scoring?.mode,
+    awards: state.phase === 'quiz' && state.revealed ? awardsOf(QUESTIONS[state.index]) : undefined
   });
   const res = await safeWrite('/', { ...extra, 'quiz/state': state, 'quiz/live': live }, { mode: 'update' });
   S.busy = false;
@@ -258,19 +265,20 @@ function backupJson() {
   download(`bme-quiz-backup-${stamp()}.json`, JSON.stringify({
     exportedAt: new Date().toISOString(), event: EVENT.title,
     state: st(), answers: S.answers, teams: S.teams,
-    ranking: rank(QUESTIONS, S.answers, TEAM_OBJ, allAsked())
+    ranking: rank(QUESTIONS, S.answers, TEAM_OBJ, allAsked(), EVENT.scoring)
   }, null, 2), 'application/json');
 }
 
 function backupCsv() {
-  const rows = rank(QUESTIONS, S.answers, TEAM_OBJ, allAsked());
+  const rows = rank(QUESTIONS, S.answers, TEAM_OBJ, allAsked(), EVENT.scoring);
   const head = [EVENT.teamLabel, ...QUESTIONS.flatMap(q => [`${q.label} 선택`, `${q.label} 정오`, `${q.label} ms`]),
     '점수', '정답 수', '정답 시간 합(ms)', '순위'];
   const lines = rows.map(r => [
     r.name,
     ...QUESTIONS.flatMap(q => {
       const a = realAnswers(S.answers?.[q.id])[r.team];
-      return a ? [markOf(q, a.choice), q.answer == null ? '-' : a.choice === q.answer ? 'O' : 'X', a.ms] : ['', '', ''];
+      const aw = awardsOf(q)[r.team];
+      return a ? [markOf(q, a.choice), q.answer == null ? '-' : aw ? `O ${aw.pts}` : 'X', a.ms] : ['', '', ''];
     }),
     r.score, r.correct, r.ms, r.rank
   ]);
@@ -301,7 +309,7 @@ function qr() {
 function chip(t, cls, mark) {
   const label = short(t);
   return h('div', { class: `chip ${cls} ${label.length > 2 ? 'wide' : ''}` }, label,
-    mark && h('span', { class: `mk ${mark === 'X' ? 'x' : mark === '–' ? 'none' : ''}` }, mark));
+    mark && h('span', { class: `mk ${mark === 'X' ? 'x' : mark === '–' ? 'none' : /^\d+$/.test(mark) ? 'nth' : ''}` }, mark));
 }
 
 function viewLogin() {
@@ -318,12 +326,12 @@ function viewLobby() {
       h('h2', null, EVENT.subtitle),
       h('div', { class: 'lsub' }, EVENT.lobbyMessage),
       h('div', { class: 'lsub' }, `접속한 ${EVENT.teamLabel} `, h('b', null, joined.length), ` / ${TEAMS.length}`),
-      h('div', { class: 'chips', style: `--cols:${COLS}` }, TEAMS.map(t => chip(t, joined.includes(t) ? 'on' : ''))),
+      h('div', { class: 'chips', style: `--cols:${LOBBY_COLS}` }, TEAMS.map(t => chip(t, joined.includes(t) ? 'on' : ''))),
       h('div', { class: 'lurl' }, JOIN_URL)));
 }
 
 function badgesOf(q, s) {
-  const pts = q.scored === false ? '점수 없음' : `${pointsOf(q)}점`;
+  const pts = q.scored === false || q.answer == null ? '점수 없음' : ORDER ? `선착순 ${pointsOf(q)}점` : `${pointsOf(q)}점`;
   return h('div', { class: 'badges' },
     h('span', { class: 'badge num' }, q.label),
     q.category && h('span', { class: 'badge' }, q.category),
@@ -360,13 +368,18 @@ function viewQuestion() {
   let foot;
   if (s.revealed) {
     const right = TEAMS.filter(t => choiceOf(t) === q.answer).length;
+    const awards = awardsOf(q);
     foot = h('div', { class: 'foot revealfoot' },
       h('div', { class: 'tmeta' }, h('div', { class: 'tstat' }, poll
         ? [h('b', null, subs.length), `${EVENT.teamLabel} 제출 · 모든 답이 정답!`]
         : [h('b', null, right), `${EVENT.teamLabel} 정답 / ${subs.length}${EVENT.teamLabel} 제출`])),
       h('div', { class: CHIPS_CLASS }, TEAMS.map(t => {
         const c = choiceOf(t);
-        return c === null ? chip(t, '', '–') : poll || c === q.answer ? chip(t, 'done', 'O') : chip(t, 'wrong', 'X');
+        if (c === null) return chip(t, '', '–');
+        if (poll) return chip(t, 'done', 'O');
+        // 정답이면 원 귀퉁이에 "몇 번째 정답"인지 — 선착순 채점이면 이 숫자가 곧 점수(1→100, 2→90 …)
+        const aw = awards[t.id];
+        return aw ? chip(t, 'done', ORDER ? String(aw.nth) : 'O') : chip(t, 'wrong', 'X');
       })));
   } else {
     const cnt = subs.length;
@@ -487,9 +500,15 @@ function fit() {
   try { fitInner(view); } finally { view.classList.remove('fitting'); }
 }
 function fitInner(view) {
-  let s = 1;
+  let s = 1, k = 1;
   view.style.setProperty('--qs', 1);
   view.style.setProperty('--cs', 1);
+  view.style.setProperty('--ks', 1);
+  // 넘치면 글자보다 팀 원(--ks)을 먼저 줄인다 — 원은 작아져도 읽히고, 문제·보기 글자는 프로젝터에서 커야 한다.
+  while (view.scrollHeight > view.clientHeight + 1 && k > 0.55) {
+    k -= 0.05;
+    view.style.setProperty('--ks', k);
+  }
   while (view.scrollHeight > view.clientHeight + 1 && s > 0.4) {
     s -= 0.04;
     view.style.setProperty('--qs', s);

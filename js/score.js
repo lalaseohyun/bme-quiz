@@ -37,10 +37,33 @@ export function tally(q, answersForQid) {
   return counts;
 }
 
+// 채점 방식. flat: 맞히면 모두 기본 점수. order: 정답 팀을 응답시간 순으로 세워
+// 1등 base, 2등 base-step, 3등 base-2·step … (min 아래로는 내려가지 않음). 같은 시간은 같은 등수.
+export const DEFAULT_SCORING = { mode: 'flat', step: 10, min: 10 };
+
+// 한 문항의 정답 팀별 획득 점수. -> { [teamNo]: { pts, nth, ms } } (nth = 몇 번째 정답)
+// teams를 주면 등록된 팀만 센다 (등록되지 않은 번호가 등수를 차지하지 않게).
+export function awardsFor(q, answersForQid, scoring = DEFAULT_SCORING, teams = null) {
+  const out = {};
+  const base = pointsOf(q);
+  if (base === 0) return out;
+  const sc = { ...DEFAULT_SCORING, ...(scoring || {}) };
+  const correct = Object.entries(realAnswers(answersForQid))
+    .filter(([k, a]) => a.choice === q.answer && (!teams || teams[k]))
+    .sort((a, b) => a[1].ms - b[1].ms || Number(a[0]) - Number(b[0]));
+  correct.forEach(([k, a], i) => {
+    const prev = i > 0 ? correct[i - 1] : null;
+    const nth = prev && prev[1].ms === a.ms ? out[prev[0]].nth : i + 1;
+    const pts = sc.mode === 'order' ? Math.max(base - (nth - 1) * sc.step, sc.min) : base;
+    out[k] = { pts, nth, ms: a.ms };
+  });
+  return out;
+}
+
 // questions: 문항 배열, answers: { [qid]: { [teamNo]: {choice, ms} } },
 // teams: { [teamNo]: {name} }, asked: { [qid]: true } (지금까지 공개된 문항)
 // -> [{ team, name, score, ms, correct, rank }]  점수 내림차순, 동점은 정답 응답시간 합 오름차순.
-export function rank(questions, answers, teams, asked) {
+export function rank(questions, answers, teams, asked, scoring = DEFAULT_SCORING) {
   const rows = {};
   for (const [k, t] of Object.entries(teams || {})) {
     if (!isTeamKey(k)) continue;
@@ -48,13 +71,10 @@ export function rank(questions, answers, teams, asked) {
   }
   for (const q of questions || []) {
     if (!asked || !asked[q.id]) continue;
-    const pts = pointsOf(q);
-    if (pts === 0) continue; // 연습문제 등 점수 없는 문항
-    const real = realAnswers(answers && answers[q.id]);
-    for (const [k, a] of Object.entries(real)) {
+    if (pointsOf(q) === 0) continue; // 연습문제 등 점수 없는 문항
+    for (const [k, a] of Object.entries(awardsFor(q, answers && answers[q.id], scoring, rows))) {
       const row = rows[k];
-      if (!row || a.choice !== q.answer) continue;
-      row.score += pts;
+      row.score += a.pts;
       row.ms += a.ms;
       row.correct += 1;
     }

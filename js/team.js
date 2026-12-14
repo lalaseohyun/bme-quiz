@@ -174,7 +174,7 @@ const numLabel = v => (typeof v === 'number' ? `${MARKS[v]}번` : v);
 const center = (...kids) => h('div', { class: 'center' }, ...kids);
 const badges = L => h('div', { class: 'badges' },
   h('span', { class: 'badge num' }, L.label),
-  h('span', { class: 'badge' }, L.scored ? `${L.points}점` : '점수 없음'));
+  h('span', { class: 'badge' }, !L.scored ? '점수 없음' : L.scoring === 'order' ? `최고 ${L.points}점` : `${L.points}점`));
 const waitbox = (title, sub, slim) => h('div', { class: `waitbox ${slim ? 'slim' : ''}` },
   h('div', { class: 'pulse' }), h('div', { class: 'wt' }, title), h('div', { class: 'ws' }, sub));
 
@@ -222,6 +222,7 @@ function viewQuiz() {
   if (L.revealed) {
     const poll = !!L.poll;   // 정답 없는 문항(보너스): 제출했으면 모두 정답
     const ok = poll ? mine !== null : mine === L.answer;
+    const my = L.awards?.[S.team.id];   // 선착순 채점: 내 팀의 획득 점수와 정답 순서
     return [
       badges(L),
       h('div', { class: `verdict ${mine === null ? '' : ok ? 'ok' : 'no'}` },
@@ -230,7 +231,8 @@ function viewQuiz() {
         h('div', { class: 'an' }, poll
           ? (mine === null ? '' : `내 선택 ${markOf(L, mine)} ${textOf(L, mine)}`)
           : `정답 ${markOf(L, L.answer)} ${textOf(L, L.answer)}`),
-        h('div', { class: 'pts' }, L.scored ? `+${ok ? L.points : 0}점` : `${L.label} (점수 없음)`)),
+        h('div', { class: 'pts' }, !L.scored ? `${L.label} (점수 없음)` : !ok ? '+0점'
+          : my ? `+${my.pts}점 (정답 ${my.nth}번째)` : `+${L.points}점`)),
       L.explain && h('div', { class: 'card' },
         h('div', { class: 'lb' }, '해설'), paragraphs(L.explain),
         L.source && h('div', { class: 'src' }, L.source))

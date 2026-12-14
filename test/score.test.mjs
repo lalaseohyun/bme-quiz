@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { rank, realAnswers, tally, pointsOf, isValidChoice } from '../js/score.js';
+import { rank, realAnswers, tally, pointsOf, isValidChoice, awardsFor } from '../js/score.js';
 import { deriveLive } from '../js/derive.js';
 
 // ── 채점 규칙은 문항 내용과 무관하게 고정된 표본으로 시험한다 (행사마다 questions.json이 바뀐다) ──
@@ -165,6 +165,38 @@ test('정답 없는 문항(answer:null): 0점, live에 poll만 있고 answer 키
   assert.ok(shown.poll === true && !('answer' in shown) && shown.explain === '모든 답이 정답');
   assert.ok(!Object.values(shown).includes(undefined), 'undefined 값 없음 (RTDB가 거부)');
   assert.ok(!('poll' in deriveLive({ ...st, index: 1 }, QQ)), '보통 문항에는 poll 키가 없다');
+});
+
+test('선착순 채점(order): 정답 팀을 응답시간 순으로 100·90·80…, 최소 10점', () => {
+  const sc = { mode: 'order', step: 10, min: 10 };
+  const ans = { 1: { choice: 1, ms: 500 }, 2: { choice: 1, ms: 300 }, 3: { choice: 0, ms: 100 }, 4: { choice: 1, ms: 900 } };
+  const aw = awardsFor(byId.q1, ans, sc);
+  assert.deepEqual(Object.fromEntries(Object.entries(aw).map(([k, v]) => [k, [v.nth, v.pts]])), { 2: [1, 100], 1: [2, 90], 4: [3, 80] });
+  const r = rank(Q, { q1: ans }, { ...teams, 4: { name: '라' } }, { q1: true }, sc);
+  assert.deepEqual(r.map((x) => [x.team, x.score, x.rank]), [[2, 100, 1], [1, 90, 2], [4, 80, 3], [3, 0, 4]]);
+  // 같은 시간은 같은 등수·같은 점수, 다음 등수는 건너뜀
+  const tie = awardsFor(byId.q1, { 1: { choice: 1, ms: 100 }, 2: { choice: 1, ms: 100 }, 3: { choice: 1, ms: 200 } }, sc);
+  assert.deepEqual([tie[1].pts, tie[2].pts, tie[3].pts], [100, 100, 80]);
+  // 12팀이 맞혀도 10점 아래로는 안 내려감, BONUS(200점)는 200부터
+  const many = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [i + 1, { choice: 1, ms: (i + 1) * 10 }]));
+  assert.equal(awardsFor(byId.q1, many, sc)[12].pts, 10);
+  assert.equal(awardsFor(byId.b1, { 1: { choice: 3, ms: 5 }, 2: { choice: 3, ms: 6 } }, sc)[2].pts, 190);
+  // 등록되지 않은 팀 번호는 등수를 차지하지 않는다
+  assert.equal(awardsFor(byId.q1, { 9: { choice: 1, ms: 1 }, 1: { choice: 1, ms: 2 } }, sc, teams)[1].pts, 100);
+  // flat(기본)은 모두 기본 점수, 연습문제·정답 없는 문항은 비어 있음
+  assert.ok(Object.values(awardsFor(byId.q1, ans)).every((v) => v.pts === 100));
+  assert.deepEqual(awardsFor(byId.p0, ans, sc), {});
+});
+
+test('deriveLive: 선착순 점수(awards)는 공개 후에만, scoring 표시', () => {
+  const st = { phase: 'quiz', index: 1, open: true, revealed: false, asked: ['q1'] };
+  const aw = { 1: { pts: 100, nth: 1, ms: 5 } };
+  const before = deriveLive(st, Q, { awards: aw, scoring: 'order' });
+  assert.ok(!('awards' in before) && before.scoring === 'order');
+  const after = deriveLive({ ...st, revealed: true }, Q, { awards: aw, scoring: 'order' });
+  assert.deepEqual(after.awards, aw);
+  assert.ok(!Object.values(after).includes(undefined));
+  assert.ok(!('scoring' in deriveLive(st, Q)) && !('awards' in deriveLive({ ...st, revealed: true }, Q, { awards: {} })), 'flat·빈 awards면 키 없음');
 });
 
 // ── 실제 행사 문항 파일 점검 ──
